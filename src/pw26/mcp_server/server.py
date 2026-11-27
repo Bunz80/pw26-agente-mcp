@@ -29,21 +29,26 @@ SCRITTURA = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempot
 F = TypeVar("F", bound=Callable[..., Any])
 
 
-def dominio(f: F) -> F:
-    """Trasforma gli errori di business in ToolError: il modello riceve il messaggio e può correggersi."""
 
-    @functools.wraps(f)
-    def wrapper(*args: Any, **kwargs: Any) -> Any:
-        try:
-            return f(*args, **kwargs)
-        except ErroreDominio as e:
-            raise ToolError(str(e)) from e
-
-    return wrapper  # type: ignore[return-value]
-
-
-def crea_server(percorso_db: str | Path | None = None) -> MCPServer:
+def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None = None) -> MCPServer:
+    """guasti: nomi dei tool da far fallire (simulazione di un guasto infrastrutturale per i test)."""
     b = Biglietteria(percorso_db or os.environ.get("PW26_DB", RADICE / "data" / "golfo.db"))
+    guasti = guasti if guasti is not None else set(filter(None, os.environ.get("PW26_GUASTI", "").split(",")))
+
+    def dominio(f: F) -> F:
+        """Errori di business → ToolError (il modello legge il messaggio e può correggersi); guasti simulati → eccezione."""
+
+        @functools.wraps(f)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            if f.__name__ in guasti:
+                raise RuntimeError("database non raggiungibile (guasto simulato)")
+            try:
+                return f(*args, **kwargs)
+            except ErroreDominio as e:
+                raise ToolError(str(e)) from e
+
+        return wrapper  # type: ignore[return-value]
+
     mcp = MCPServer(
         name="golfo-biglietteria",
         title="Golfo Linee Marittime – Biglietteria",

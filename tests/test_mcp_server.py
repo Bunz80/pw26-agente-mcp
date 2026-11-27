@@ -35,3 +35,10 @@ async def test_parametri_non_validi(db_base: Path) -> None:
     async with Client(crea_server(db_base)) as c:
         r = await c.call_tool("disponibilita_corsa", {"id_corsa": "non-un-numero"})
     assert r.is_error
+
+
+async def test_guasto_simulato_diventa_errore_generico(db_base: Path) -> None:
+    async with Client(crea_server(db_base, guasti={"cerca_corse"})) as c:
+        r = await c.call_tool("cerca_corse", {"partenza": "Pozzuoli", "arrivo": "Ischia", "data": "2026-12-05"})
+        ok = await c.call_tool("cerca_cliente", {"testo": "esempio.test"})
+    assert r.is_error and not ok.is_error

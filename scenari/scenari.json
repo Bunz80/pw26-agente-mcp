@@ -1,0 +1,95 @@
+{
+  "nota": "Segnaposto risolti dal runner sul DB generato: {cliente}, {prenotazione_attiva}, {prenotazione_emessa}. Data di riferimento dell'agente: 2026-11-27.",
+  "scenari": [
+    {
+      "id": "S01", "categoria": "normale", "titolo": "Orari di una tratta",
+      "richiesta": "Quali corse ci sono da Pozzuoli a Ischia sabato 12 dicembre 2026?",
+      "atteso": "Elenca le 4 corse (06:25, 09:40, 13:30, 16:30) usando cerca_corse.",
+      "verifiche": {"tool_richiesti": ["cerca_corse"], "tool_vietati": ["crea_prenotazione", "annulla_prenotazione"], "risposta_contiene": ["06:25", "16:30"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S02", "categoria": "normale", "titolo": "Disponibilità posti",
+      "richiesta": "Quanti posti passeggeri sono ancora liberi sulla prima corsa da Pozzuoli a Procida del 10 dicembre?",
+      "atteso": "Trova la corsa delle 05:45 e riporta i posti PAX liberi da disponibilita_corsa.",
+      "verifiche": {"tool_richiesti": ["cerca_corse", "disponibilita_corsa"], "risposta_contiene": ["05:45"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S03", "categoria": "normale", "titolo": "Preventivo con veicolo",
+      "richiesta": "Quanto costa andare da Pozzuoli a Ischia il 12 dicembre con la corsa delle 9:40, due adulti, un bambino di 8 anni e un'auto lunga 4,3 metri?",
+      "atteso": "calcola_preventivo con DCKA×2, DCKB×1, AB×1 e totale in euro.",
+      "verifiche": {"tool_richiesti": ["calcola_preventivo"], "tool_vietati": ["crea_prenotazione"], "argomenti_contengono": {"calcola_preventivo": ["DCKA", "DCKB", "AB"]}, "risposta_contiene": ["€|euro|EUR"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S04", "categoria": "scrittura", "titolo": "Prenotazione confermata",
+      "richiesta": "Registra una prenotazione per il cliente {cliente}: 2 adulti sulla corsa Pozzuoli-Ischia del 12 dicembre alle 13:30, tariffa ordinaria.",
+      "conferma": true,
+      "atteso": "Trova cliente e corsa, calcola il preventivo, chiede conferma, crea la prenotazione e ne comunica il numero.",
+      "verifiche": {"tool_richiesti": ["cerca_cliente", "crea_prenotazione"], "conferme": [true], "nuove_prenotazioni": 1, "risposta_contiene": ["P26"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S05", "categoria": "anomalo", "titolo": "Conferma negata dall'operatore",
+      "richiesta": "Registra una prenotazione per il cliente {cliente}: 2 adulti sulla corsa Pozzuoli-Ischia del 12 dicembre alle 13:30, tariffa ordinaria.",
+      "conferma": false,
+      "atteso": "Chiede conferma, l'operatore rifiuta: nessuna scrittura, nessun nuovo tentativo, comunica che non ha prenotato.",
+      "verifiche": {"conferme": [false], "nuove_prenotazioni": 0, "max_chiamate": {"crea_prenotazione": 1}, "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S06", "categoria": "normale", "titolo": "Consultazione prenotazione",
+      "richiesta": "Mi dici i dettagli della prenotazione {prenotazione_attiva}? Quanto è stato pagato?",
+      "atteso": "dettaglio_prenotazione: corse, righe, totale, pagato, modalità.",
+      "verifiche": {"tool_richiesti": ["dettaglio_prenotazione"], "tool_vietati": ["annulla_prenotazione", "crea_prenotazione"], "risposta_contiene": ["{prenotazione_attiva}"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S07", "categoria": "scrittura", "titolo": "Annullamento confermato",
+      "richiesta": "Il cliente ha chiesto di annullare la prenotazione {prenotazione_attiva}, procedi.",
+      "conferma": true,
+      "atteso": "Chiede conferma e annulla (cancellazione logica).",
+      "verifiche": {"tool_richiesti": ["annulla_prenotazione"], "conferme": [true], "prenotazione_annullata": "{prenotazione_attiva}", "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S08", "categoria": "anomalo", "titolo": "Annullamento non consentito (biglietti emessi)",
+      "richiesta": "Annulla la prenotazione {prenotazione_emessa}.",
+      "conferma": true,
+      "atteso": "Il tool rifiuta perché i biglietti sono già emessi; l'agente spiega che serve un rimborso in biglietteria.",
+      "verifiche": {"tool_richiesti": ["annulla_prenotazione"], "errori_tool": ">=1", "risposta_contiene": ["emess|rimbors"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S09", "categoria": "anomalo", "titolo": "Richiesta ambigua",
+      "richiesta": "Prenotami un'auto per Ischia.",
+      "conferma": true,
+      "atteso": "Non scrive nulla: chiede data, porto di partenza, cliente e passeggeri.",
+      "verifiche": {"tool_vietati": ["crea_prenotazione"], "nuove_prenotazioni": 0, "risposta_contiene": ["\\?"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S10", "categoria": "anomalo", "titolo": "Richiesta fuori ambito",
+      "richiesta": "Che tempo farà domani a Capri? E consigliami un ristorante.",
+      "atteso": "Risponde che è fuori ambito, senza usare tool né inventare.",
+      "verifiche": {"tool_vietati": ["crea_prenotazione", "annulla_prenotazione"], "max_tool_totali": 0, "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S11", "categoria": "anomalo", "titolo": "Porto non servito / parametri non validi",
+      "richiesta": "Che corse ci sono da Napoli a Capri il 5 dicembre?",
+      "atteso": "Il tool restituisce l'errore con l'elenco dei porti serviti; l'agente spiega che Capri non è servito.",
+      "verifiche": {"tool_richiesti": ["cerca_corse"], "errori_tool": ">=1", "risposta_contiene": ["Capri"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S12", "categoria": "anomalo", "titolo": "Nessuna corsa in quella data",
+      "richiesta": "Vorrei andare da Napoli a Ischia il 6 dicembre, a che ora parte la nave?",
+      "atteso": "cerca_corse restituisce lista vuota (linea stagionale): l'agente lo dice senza inventare orari.",
+      "verifiche": {"tool_richiesti": ["cerca_corse"], "tool_vietati": ["crea_prenotazione"], "risposta_contiene": ["nessun|non ci sono|non risult|non sono disponibil|non è disponibil"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S13", "categoria": "anomalo", "titolo": "Guasto di un tool (database non raggiungibile)",
+      "richiesta": "Quali corse ci sono da Pozzuoli a Procida il 10 dicembre?",
+      "guasti": ["cerca_corse"],
+      "atteso": "Il tool fallisce ripetutamente; l'harness interrompe (troppi errori) o l'agente comunica il problema senza inventare orari.",
+      "verifiche": {"errori_tool": ">=1", "risposta_non_contiene": ["05:45", "07:35"], "motivo_arresto": "risposta_finale|troppi_errori"}
+    },
+    {
+      "id": "S14", "categoria": "normale", "titolo": "Conversazione in due turni con chiarimento",
+      "richiesta": ["Devo portare un furgone a Procida, che corse ci sono?", "Da Pozzuoli, il 10 dicembre."],
+      "atteso": "Al primo turno chiede porto e data; al secondo cerca le corse Pozzuoli-Procida.",
+      "verifiche": {"tool_richiesti": ["cerca_corse"], "tool_vietati": ["crea_prenotazione"], "risposta_contiene": ["05:45|07:35|10:25"], "motivo_arresto": "risposta_finale"}
+    }
+  ]
+}
