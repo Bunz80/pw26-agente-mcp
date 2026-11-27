@@ -73,3 +73,10 @@ def test_capacita_superata_rifiutata(db_copia: Path) -> None:
 def test_ricerca_cliente_troppo_corta(db_base: Path) -> None:
     with pytest.raises(ErroreDominio, match="almeno 3"):
         Biglietteria(db_base).cerca_clienti("ab")
+
+
+def test_capacita_zero_significa_illimitata(db_base: Path) -> None:
+    b = Biglietteria(db_base)
+    sezioni = b.disponibilita(corsa_prenotabile(b))
+    assert all((s.capacita is None) == (s.liberi is None) for s in sezioni)
+    assert all(s.liberi is None or s.liberi >= 0 for s in sezioni)

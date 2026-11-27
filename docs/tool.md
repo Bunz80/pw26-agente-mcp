@@ -177,37 +177,37 @@ Posti occupati e liberi per sezione della nave (passeggeri, garage auto, garage 
           "type": "string"
         },
         "capacita": {
-          "title": "Capacita",
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None = capacità non limitata in configurazione",
+          "title": "Capacita"
         },
         "occupati": {
           "title": "Occupati",
           "type": "number"
         },
         "liberi": {
-          "title": "Liberi",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None = nessun limite",
+          "title": "Liberi"
         }
       },
       "required": [
         "sezione",
         "capacita",
-        "occupati",
-        "liberi"
-      ],
-      "title": "Sezione",
-      "type": "object"
-    }
-  },
-  "properties": {
-    "result": {
-      "items": {
-        "$ref": "#/$defs/Sezione"
-      },
-      "title": "Result",
-      "type": "array"
-    }
-  },
 …
 ```
 
@@ -224,9 +224,9 @@ Posti occupati e liberi per sezione della nave (passeggeri, garage auto, garage 
   "result": [
     {
       "sezione": "GAR CAR",
-      "capacita": 0,
+      "capacita": null,
       "occupati": 0.0,
-      "liberi": 0.0
+      "liberi": null
     },
     {
       "sezione": "GAR COM",

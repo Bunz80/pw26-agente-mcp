@@ -33,9 +33,9 @@ class Corsa(BaseModel):
 
 class Sezione(BaseModel):
     sezione: str
-    capacita: int
+    capacita: int | None = Field(description="None = capacità non limitata in configurazione")
     occupati: float
-    liberi: float
+    liberi: float | None = Field(description="None = nessun limite")
 
 
 class RigaRichiesta(BaseModel):
@@ -184,7 +184,8 @@ class Biglietteria:
             (c["id_configurazione"],),
         ):
             occ = round(occupato.get(r["id_ncs"], 0.0), 1)
-            out.append(Sezione(sezione=r["nome"], capacita=r["capacita"] or 0, occupati=occ, liberi=round(max(0, (r["capacita"] or 0) - occ), 1)))
+            cap = r["capacita"] or None
+            out.append(Sezione(sezione=r["nome"], capacita=cap, occupati=occ, liberi=None if cap is None else round(max(0, cap - occ), 1)))
         return out
 
     def preventivo(self, id_corsa: int, righe: list[RigaRichiesta], tariffa: str = "ORD") -> Preventivo:
