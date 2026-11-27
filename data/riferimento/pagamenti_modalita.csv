@@ -1,0 +1,9 @@
+﻿id_modalita;nome;tipologia;abilitato
+1;Contanti;C;1
+2;Bonifico;E;1
+3;Carta di credito;E;1
+4;Voucher;V;1
+5;Saldo agenzia;V;1
+6;Gestpay;E;1
+7;Estratto Conto;E;1
+9;Compensazioni;E;1

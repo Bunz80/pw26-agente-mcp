@@ -39,9 +39,20 @@ Avanzamento obiettivo: 5–8% al giorno. Ogni milestone è verificabile (test o 
 
 ```bash
 uv sync
+uv run python -m pw26.backend.genera          # crea data/golfo.db (≈6.000 prenotazioni sintetiche)
+uv run pytest -q                              # test
 ```
 
-(Istruzioni complete in arrivo con M1–M5.)
+### Dati
+
+| Tipo | Origine |
+|---|---|
+| Struttura (29 tabelle) | Identica al nucleo della biglietteria reale di riferimento (`src/pw26/backend/schema.sql`) |
+| Riferimento: porti, navi, tratte, orari 2026, configurazioni, listini | `data/riferimento/*.csv` |
+| Prezzi | Medie aggregate perturbate ±8% e arrotondate (`data/calibrazione.json`) |
+| Clienti, targhe, prenotazioni, biglietti, pagamenti | **Generati** con Faker, calibrati solo su quote percentuali aggregate |
+
+Il generatore rispetta i vincoli della biglietteria di riferimento: biglietti vendibili = listino della corsa ∩ configurazione nave, capacità per sezione, totale pagamento = somma righe, biglietti emessi solo per corse già partite.
 
 ## Uso di assistenti AI
 

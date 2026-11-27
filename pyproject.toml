@@ -7,8 +7,15 @@ authors = [
     { name = "Salvatore Pisani" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "faker>=40.63.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.8.15,<0.9.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

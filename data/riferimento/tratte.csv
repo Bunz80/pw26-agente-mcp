@@ -1,0 +1,55 @@
+﻿id_tratta;codice;flag_attivo;id_porto_partenza;id_porto_arrivo;ordine;flag_abilita_overbooking;raggio;id_vettore;tipologia;id_tratta_gruppo;time_corsa_imbarco;time_corsa_partenza;descrizione
+3;POZPRO;1;44;47;135;1;C;1;S;3;15;5;Pozzuoli - Procida
+8;PROPOZ;1;47;44;153;1;C;1;S;3;15;5;Procida - Pozzuoli
+14;ISCPOZ;1;41;44;113;1;C;1;S;2;15;5;Ischia - Pozzuoli
+44;ISCPRO;1;41;47;115;1;C;1;S;1;15;5;Ischia - Procida
+47;ISCNAP;0;41;1;114;1;C;1;C;1;15;5;Ischia - Napoli
+50;CASPOZ;1;2;44;123;1;C;1;S;2;15;5;Casamicciola - Pozzuoli
+53;POZCAS;1;44;2;132;1;C;1;S;2;15;5;Pozzuoli - Casamicciola
+56;POZISC;1;44;41;131;1;C;1;S;2;15;5;Pozzuoli - Ischia
+59;NAPISC;0;1;41;141;1;C;1;S;1;15;5;Napoli - Ischia
+62;PRONAP;0;47;1;154;1;C;1;S;1;15;5;Procida - Napoli
+65;GCAGNA;1;29;32;410;1;C;1;C;4;0;0;GAS | Casamicciola - Napoli/Pozzuoli
+71;GCAGPR;1;29;38;415;1;C;1;S;4;0;0;GAS | Casamicciola - Procida
+74;GNAGCA;1;32;29;420;1;C;1;C;4;0;0;GAS | Napoli/Pozzuoli - Casamicciola
+77;GNAGPR;1;32;38;425;1;C;1;S;4;0;0;GAS | Napoli/Pozzuoli - Procida
+80;GPRGCA;1;38;29;435;1;C;1;S;4;0;0;GAS | Procida - Casamicciola
+86;GPRGNA;1;38;32;435;1;C;1;S;4;0;0;GAS | Procida - Napoli/Pozzuoli
+89;CCACNA;1;8;11;510;1;C;1;C;4;0;0;CARB | Casamicciola - Napoli/Pozzuoli
+92;CCACPR;1;8;17;515;1;C;1;S;4;0;0;CARB | Casamicciola - Procida
+98;CNACCA;1;11;8;520;1;C;1;C;4;15;5;CARB | Napoli/Pozzuoli - Casamicciola
+101;CNACPR;1;11;17;525;1;C;1;S;4;0;0;CARB | Napoli/Pozzuoli - Procida
+107;CPRCCA;1;17;8;530;0;C;1;S;4;0;0;CARB | Procida - Casamicciola
+113;CPRCNA;1;17;11;530;1;C;1;S;4;0;0;CARB | Procida - Napoli/Pozzuoli
+135;RPORIS;1;44;41;231;1;C;1;C;2;0;0;REG | Pozzuoli - Ischia
+136;RISRPO;1;41;44;213;1;C;1;C;2;0;0;REG | Ischia - Pozzuoli
+137;RPORPR;1;44;47;235;1;C;1;S;3;0;0;REG | Pozzuoli - Procida
+138;RPRRPO;1;47;44;253;1;C;1;S;3;0;0;REG | Procida - Pozzuoli
+139;RPRRIS;1;47;41;251;1;C;1;S;2;0;0;REG | Procida - Ischia
+140;RISRPR;1;41;47;215;1;C;1;S;2;0;0;REG | Ischia - Procida
+141;NAPCAS;0;1;2;142;1;C;1;C;1;15;5;Napoli - Casamicciola
+142;CASNAP;1;2;1;124;1;C;1;C;1;15;5;Casamicciola - Napoli
+143;RCARPO;1;2;44;223;1;C;1;C;2;0;0;REG | Casamicciola - Pozzuoli
+144;RPORCA;1;44;2;232;1;C;1;C;2;0;0;REG | Pozzuoli - Casamicciola
+145;RPRRCA;1;47;2;252;1;C;1;S;2;0;0;REG | Procida - Casamicciola
+146;RCARPR;1;2;47;225;1;C;1;S;2;0;0;REG | Casamicciola - Procida
+147;NAPPRO;0;1;47;145;1;C;1;S;3;15;5;Napoli - Procida
+148;PROISC;1;47;41;151;0;C;1;S;3;15;5;Procida - Ischia
+149;POPRIS;0;44;41;136;1;C;1;C;2;15;5;Pozzuoli - Ischia via Procida
+150;CASPRO;1;2;47;125;0;C;1;S;1;15;5;Casamicciola - Procida
+151;PROCAS;1;47;2;152;0;C;1;S;1;15;5;Procida - Casamicciola
+152;POPRCA;0;44;2;137;1;C;1;C;2;15;5;Pozzuoli - Casamicciola via Procida
+153;CAPRPO;1;2;44;128;1;C;1;C;2;15;5;Casamicciola - Pozzuoli via Procida
+154;ISPRPO;0;41;44;118;1;C;1;C;2;15;5;Ischia - Pozzuoli via Procida
+155;TCATPO;1;2;44;401;0;C;1;C;5;15;5;T.S. Casamicciola - Pozzuoli
+156;TPOTCA;1;44;2;402;0;C;1;C;5;15;5;T.S. Pozzuoli - Casamicciola
+157;TPRTPO;1;47;44;403;0;C;1;S;3;15;5;T.S. Procida - Pozzuoli
+158;TCATPR;1;2;47;402;0;C;1;S;5;0;0;T.S. Casamicciola - Procida
+159;TPOTPR;1;44;47;402;0;C;1;S;5;0;0;T.S. Pozzuoli - Procida
+160;TPRTCA;1;47;2;405;0;C;1;S;5;0;0;T.S. Procida - Casamicciola
+161;RCARNA;0;2;1;224;0;C;1;S;1;0;0;REG | Casamicciola - Napoli
+162;RNARCA;0;1;2;242;0;C;1;S;1;0;0;REG | Napoli - Casamicciola
+163;RNARPR;0;1;47;245;0;C;1;S;3;0;0;REG | Napoli - Procida
+164;RPRRNA;0;47;1;254;0;C;1;S;3;0;0;REG | Procida - Napoli
+165;RISRNA;0;41;1;214;0;C;1;S;1;0;0;REG | Ischia - Napoli
+166;RNARIS;0;1;41;241;1;C;1;S;1;0;0;REG | Napoli - Ischia

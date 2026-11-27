@@ -1,0 +1,12 @@
+﻿id_tipologia_passeggero;id_macro_tipologia_passeggero;nome;um
+1;1;PAX;unita
+2;32;AUTO;metri
+11;8;COM;metri
+14;17;BUS;metri
+26;9;MOTO;metri
+29;26;ACS;unita
+32;23;TAX;unita
+33;29;FIRE;metri
+34;33;FURGONI;metri
+35;29;BOTTI;ettolitri
+37;34;CAMP;metri
