@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 from datetime import date
 
 import anyio
@@ -46,6 +47,7 @@ async def sessione(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     ap = argparse.ArgumentParser(description="Agente back-office Golfo Linee Marittime")
     ap.add_argument("--modello", help="es. ollama:qwen3:8b oppure openai:<modello> (default: PW26_MODELLO)")
     ap.add_argument("--server", help="URL di un server MCP remoto (default: server locale in-process)")
