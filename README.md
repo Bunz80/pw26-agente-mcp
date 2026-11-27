@@ -25,7 +25,6 @@ Avanzamento Ogni milestone è verificabile (test o artefatto).
 | M0 | Repository, struttura, piano |
 | M1 | Schema ER + base dati + dati sintetici |
 | M2 | Server MCP: 5 tool con schema I/O + test |
-| — | *Pausa esami 08–14/12* |
 | M3 | Astrazione provider (Ollama + cloud free tier) |
 | M4 | Ciclo agentico: max iterazioni, stop, errori, HITL |
 | M5 | Log strutturato JSONL con token + CLI |
