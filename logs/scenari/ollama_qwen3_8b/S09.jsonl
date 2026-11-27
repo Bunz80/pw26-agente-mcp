@@ -1,0 +1,2 @@
+{"ts": "2026-11-27T16:05:17.894", "sessione": "S09", "tipo": "sessione_inizio", "modello": "ollama:qwen3:8b", "tools": ["cerca_corse", "disponibilita_corsa", "calcola_preventivo", "cerca_cliente", "dettaglio_prenotazione", "crea_prenotazione", "annulla_prenotazione"], "tools_scrittura": ["annulla_prenotazione", "crea_prenotazione"], "max_iterazioni": 8}
+{"ts": "2026-11-27T16:05:17.977", "sessione": "S09", "tipo": "richiesta_utente", "testo": "Prenotami un'auto per Ischia."}

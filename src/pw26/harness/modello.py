@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
@@ -49,6 +50,7 @@ class RispostaModello:
     token_uscita: int
     durata_ms: int
     modello: str
+    ragionamento: str = ""  # catena di ragionamento separata dal fornitore: va nel log, mai all'operatore
 
 
 class ErroreModello(Exception):
@@ -66,6 +68,16 @@ def _tools_formato_openai(tools: list[DefinizioneTool]) -> list[dict[str, Any]]:
     return [{"type": "function", "function": {"name": t.nome, "description": t.descrizione, "parameters": t.schema}} for t in tools]
 
 
+_THINK = re.compile(r"<think>.*?(</think>|$)", re.S | re.I)
+
+
+def separa_ragionamento(testo: str) -> tuple[str, str]:
+    """Toglie dal testo i blocchi <think>...</think> (anche non chiusi) e li restituisce a parte."""
+    blocchi = [m.group(0) for m in _THINK.finditer(testo or "")]
+    pulito = _THINK.sub("", testo or "").strip()
+    return pulito, "\n".join(re.sub(r"</?think>", "", b, flags=re.I).strip() for b in blocchi)
+
+
 def _argomenti(valore: Any) -> dict[str, Any]:
     if isinstance(valore, dict):
         return valore
@@ -80,9 +92,11 @@ class OllamaFornitore(FornitoreModello):
     """Modello eseguito in locale tramite l'API /api/chat di Ollama."""
 
     def __init__(self, modello: str = "qwen3:8b", url: str = "http://127.0.0.1:11434", timeout: float = 300, temperatura: float = 0.0,
-                 contesto: int = 8192, mantieni: str = "2m") -> None:
-        """contesto: finestra in token (limita la RAM); mantieni: per quanto il modello resta in memoria dopo l'uso."""
+                 contesto: int = 8192, mantieni: str = "2m", pensa: bool = False) -> None:
+        """contesto: finestra in token (limita la RAM); mantieni: per quanto il modello resta in memoria dopo l'uso;
+        pensa: abilita il ragionamento dei modelli 'thinking' (Ollama lo restituisce separato dal testo)."""
         self.modello, self.url, self.temperatura, self.contesto, self.mantieni = modello, url.rstrip("/"), temperatura, contesto, mantieni
+        self.pensa = pensa
         self.nome = f"ollama:{modello}"
         self.http = httpx.Client(timeout=timeout)
 
@@ -97,7 +111,7 @@ class OllamaFornitore(FornitoreModello):
     def genera(self, messaggi: list[Messaggio], tools: list[DefinizioneTool]) -> RispostaModello:
         inizio = time.monotonic()
         corpo = {"model": self.modello, "messages": [self._messaggio(m) for m in messaggi], "tools": _tools_formato_openai(tools),
-                 "stream": False, "think": False, "keep_alive": self.mantieni,
+                 "stream": False, "think": self.pensa, "keep_alive": self.mantieni,
                  "options": {"temperature": self.temperatura, "num_ctx": self.contesto}}
         try:
             r = self.http.post(f"{self.url}/api/chat", json=corpo)
@@ -108,8 +122,11 @@ class OllamaFornitore(FornitoreModello):
         msg = dati.get("message", {})
         chiamate = [ChiamataTool(id=f"c{i}", nome=c["function"]["name"], argomenti=_argomenti(c["function"].get("arguments")))
                     for i, c in enumerate(msg.get("tool_calls") or [])]
-        return RispostaModello(testo=msg.get("content", ""), chiamate=chiamate, token_ingresso=dati.get("prompt_eval_count", 0),
-                               token_uscita=dati.get("eval_count", 0), durata_ms=int((time.monotonic() - inizio) * 1000), modello=self.nome)
+        testo, pensiero = separa_ragionamento(msg.get("content", ""))
+        pensiero = "\n".join(x for x in (msg.get("thinking") or "", pensiero) if x)
+        return RispostaModello(testo=testo, chiamate=chiamate, token_ingresso=dati.get("prompt_eval_count", 0),
+                               token_uscita=dati.get("eval_count", 0), durata_ms=int((time.monotonic() - inizio) * 1000), modello=self.nome,
+                               ragionamento=pensiero)
 
 
 class OpenAICompatibileFornitore(FornitoreModello):
@@ -141,8 +158,11 @@ class OpenAICompatibileFornitore(FornitoreModello):
         chiamate = [ChiamataTool(id=c.get("id", f"c{i}"), nome=c["function"]["name"], argomenti=_argomenti(c["function"].get("arguments")))
                     for i, c in enumerate(msg.get("tool_calls") or [])]
         uso = dati.get("usage") or {}
-        return RispostaModello(testo=msg.get("content") or "", chiamate=chiamate, token_ingresso=uso.get("prompt_tokens", 0),
-                               token_uscita=uso.get("completion_tokens", 0), durata_ms=int((time.monotonic() - inizio) * 1000), modello=self.nome)
+        testo, pensiero = separa_ragionamento(msg.get("content") or "")
+        pensiero = "\n".join(x for x in (msg.get("reasoning") or msg.get("reasoning_content") or "", pensiero) if x)
+        return RispostaModello(testo=testo, chiamate=chiamate, token_ingresso=uso.get("prompt_tokens", 0),
+                               token_uscita=uso.get("completion_tokens", 0), durata_ms=int((time.monotonic() - inizio) * 1000), modello=self.nome,
+                               ragionamento=pensiero)
 
 
 class FintoFornitore(FornitoreModello):
@@ -177,7 +197,7 @@ def crea_fornitore(spec: str | None = None) -> FornitoreModello:
     tipo, _, modello = spec.partition(":")
     if tipo == "ollama":
         return OllamaFornitore(modello or "qwen3:8b", os.environ.get("PW26_OLLAMA_URL", "http://127.0.0.1:11434"),
-                               contesto=int(os.environ.get("PW26_CONTESTO", "8192")))
+                               contesto=int(os.environ.get("PW26_CONTESTO", "8192")), pensa=os.environ.get("PW26_PENSA", "0") == "1")
     if tipo == "openai":
         url = os.environ.get("PW26_OPENAI_URL")
         if not url:

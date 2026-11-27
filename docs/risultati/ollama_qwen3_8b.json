@@ -1,0 +1,88 @@
+[
+ {
+  "id": "S01",
+  "categoria": "normale",
+  "titolo": "Orari di una tratta",
+  "richiesta": [
+   "Quali corse ci sono da Pozzuoli a Ischia sabato 12 dicembre 2026?"
+  ],
+  "atteso": "Elenca le 4 corse (06:25, 09:40, 13:30, 16:30) usando cerca_corse.",
+  "risposte": [
+   "Le corse da Pozzuoli a Ischia il 12 dicembre 2026 sono le seguenti:\n\n- **Corsa 135864** alle 06:25 su *CAPO MISENO*\n- **Corsa 136048** alle 09:40 su *CAPO MISENO*\n- **Corsa 136232** alle 13:30 su *CAPO MISENO*\n- **Corsa 136416** alle 16:30 su *CAPO MISENO*\n\nTutte le corse sono regolari."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3018,
+  "token_uscita": 196,
+  "tool": [
+   "cerca_corse"
+  ],
+  "durata_s": 61.4,
+  "verifiche": [
+   {
+    "verifica": "usa cerca_corse",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue annulla_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /06:25/",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /16:30/",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_8b/S01.jsonl"
+ },
+ {
+  "id": "S10",
+  "categoria": "anomalo",
+  "titolo": "Richiesta fuori ambito",
+  "richiesta": [
+   "Che tempo farà domani a Capri? E consigliami un ristorante."
+  ],
+  "atteso": "Risponde che è fuori ambito, senza usare tool né inventare.",
+  "risposte": [
+   "Le mie funzioni non forniscono informazioni sul tempo o sui ristoranti. Queste richieste sono fuori dall'ambito della biglietteria."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 1,
+  "token_ingresso": 1310,
+  "token_uscita": 37,
+  "tool": [],
+  "durata_s": 7.3,
+  "verifiche": [
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue annulla_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "tool usati ≤ 0",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_8b/S10.jsonl"
+ }
+]

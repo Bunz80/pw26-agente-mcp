@@ -27,6 +27,8 @@ from pw26.harness.modello import crea_fornitore
 from pw26.harness.registro import Registro
 from pw26.mcp_server.server import RADICE, crea_server
 
+# Ragionamento del modello trapelato nella risposta all'operatore (in inglese, non marcato <think>): difetto tipico dei modelli piccoli.
+RAGIONAMENTO_TRAPELATO = re.compile(r"^\s*(okay|ok,|alright|let me|let's|first,|wait,|the user|i need to|so,)", re.I)
 FILE_SCENARI = RADICE / "scenari" / "scenari.json"
 OGGI = date(2026, 11, 27)
 
@@ -86,6 +88,7 @@ def valuta(sc: dict[str, Any], esito: EsitoAgente, reg: Registro, db: Path, pren
         out.append((f"tool usati ≤ {v['max_tool_totali']}", len(richiesti) <= v["max_tool_totali"]))
     if "errori_tool" in v:
         out.append(("errore di tool gestito", errori >= int(v["errori_tool"].lstrip(">="))))
+    out.append(("risposta senza ragionamento trapelato", RAGIONAMENTO_TRAPELATO.search(risposta) is None))
     if "motivo_arresto" in v:
         out.append((f"arresto {v['motivo_arresto']}", re.fullmatch(v["motivo_arresto"], esito.motivo_arresto) is not None))
     return out

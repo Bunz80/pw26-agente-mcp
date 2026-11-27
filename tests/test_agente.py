@@ -104,3 +104,17 @@ async def test_log_strutturato_con_token(db_base: Path, tmp_path: Path) -> None:
     righe = [json.loads(r) for r in registro.percorso.read_text().splitlines()]
     assert [r["tipo"] for r in righe] == ["sessione_inizio", "richiesta_utente", "chiamata_modello", "tool_invocato", "chiamata_modello", "arresto"]
     assert (esito.token_ingresso, esito.token_uscita) == (800, 50) and righe[-1]["token_ingresso"] == 800
+
+
+def test_separa_ragionamento_think_chiuso_e_non_chiuso():
+    from pw26.harness.modello import separa_ragionamento
+    assert separa_ragionamento("<think>devo cercare</think>La corsa parte alle 9:40.") == ("La corsa parte alle 9:40.", "devo cercare")
+    assert separa_ragionamento("Risposta pulita") == ("Risposta pulita", "")
+    testo, pensiero = separa_ragionamento("<think>ragionamento troncato")
+    assert testo == "" and pensiero == "ragionamento troncato"
+
+
+def test_rilevatore_ragionamento_trapelato():
+    from pw26.harness.scenari import RAGIONAMENTO_TRAPELATO
+    assert RAGIONAMENTO_TRAPELATO.search("Okay, let me go through the user's request")
+    assert not RAGIONAMENTO_TRAPELATO.search("Prenotazione P260000123 registrata: totale 25,00 €.")

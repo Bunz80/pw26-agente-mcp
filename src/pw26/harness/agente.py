@@ -127,7 +127,7 @@ class Agente:
             esito.token_ingresso += r.token_ingresso
             esito.token_uscita += r.token_uscita
             self.registro.scrivi("chiamata_modello", passo=passo, modello=r.modello, messaggi=len(self.messaggi), token_ingresso=r.token_ingresso,
-                                 token_uscita=r.token_uscita, durata_ms=r.durata_ms, testo=r.testo,
+                                 token_uscita=r.token_uscita, durata_ms=r.durata_ms, testo=r.testo, ragionamento=r.ragionamento,
                                  tool_richiesti=[{"nome": c.nome, "argomenti": c.argomenti} for c in r.chiamate])
             self.messaggi.append(Messaggio("assistant", r.testo, chiamate=r.chiamate))
             if not r.chiamate:
