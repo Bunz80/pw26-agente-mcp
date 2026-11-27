@@ -1,0 +1,75 @@
+from pathlib import Path
+
+import pytest
+
+from pw26.backend.servizi import Biglietteria, ErroreDominio, RigaRichiesta
+
+
+def corsa_prenotabile(b: Biglietteria) -> int:
+    for giorno in ("2026-12-05", "2026-12-12", "2026-12-19"):
+        for c in b.cerca_corse("Pozzuoli", "Ischia", giorno):
+            if c.stato == "regolare":
+                try:
+                    b.preventivo(c.id_corsa, [RigaRichiesta(codice_biglietto="DCKA", quantita=2)])
+                    return c.id_corsa
+                except ErroreDominio:
+                    continue
+    pytest.fail("nessuna corsa prenotabile trovata")
+
+
+def test_cerca_corse_per_nome_porto(db_base: Path) -> None:
+    corse = Biglietteria(db_base).cerca_corse("pozzuoli", "ISCHIA", "2026-12-05")
+    assert corse and all("Pozzuoli" in c.tratta and "Ischia" in c.tratta for c in corse)
+    assert [c.ora for c in corse] == sorted(c.ora for c in corse)
+
+
+def test_porto_sconosciuto_elenca_quelli_validi(db_base: Path) -> None:
+    with pytest.raises(ErroreDominio, match="Porti serviti: .*PROCIDA"):
+        Biglietteria(db_base).cerca_corse("Capri", "Ischia", "2026-12-05")
+
+
+def test_data_non_valida(db_base: Path) -> None:
+    with pytest.raises(ErroreDominio, match="AAAA-MM-GG"):
+        Biglietteria(db_base).cerca_corse("Pozzuoli", "Ischia", "5 dicembre")
+
+
+def test_preventivo_somma_righe(db_base: Path) -> None:
+    b = Biglietteria(db_base)
+    p = b.preventivo(corsa_prenotabile(b), [RigaRichiesta(codice_biglietto="DCKA", quantita=2), RigaRichiesta(codice_biglietto="AA", quantita=1)])
+    assert p.totale == round(sum(r.importo for r in p.righe), 2) and p.totale > 0
+    assert p.righe[0].importo == round(p.righe[0].prezzo_unitario * 2, 2)
+
+
+def test_biglietto_inesistente(db_base: Path) -> None:
+    b = Biglietteria(db_base)
+    with pytest.raises(ErroreDominio, match="non vendibile"):
+        b.preventivo(corsa_prenotabile(b), [RigaRichiesta(codice_biglietto="XYZ", quantita=1)])
+
+
+def test_crea_e_annulla_prenotazione_aggiorna_disponibilita(db_copia: Path) -> None:
+    b = Biglietteria(db_copia)
+    id_corsa = corsa_prenotabile(b)
+    prima = {s.sezione: s.occupati for s in b.disponibilita(id_corsa)}
+    cliente = b.cerca_clienti("esempio.test")[0]
+    p = b.crea_prenotazione(id_corsa, cliente.id_cliente, [RigaRichiesta(codice_biglietto="DCKA", quantita=2)])
+    assert p.stato == "attiva" and p.totale > 0 and b.dettaglio_prenotazione(p.numero).numero == p.numero
+    dopo = {s.sezione: s.occupati for s in b.disponibilita(id_corsa)}
+    assert sum(dopo.values()) == pytest.approx(sum(prima.values()) + 2)
+    assert b.annulla_prenotazione(p.numero).stato == "annullata"
+    assert sum(s.occupati for s in b.disponibilita(id_corsa)) == pytest.approx(sum(prima.values()))
+    with pytest.raises(ErroreDominio, match="già annullata"):
+        b.annulla_prenotazione(p.numero)
+
+
+def test_capacita_superata_rifiutata(db_copia: Path) -> None:
+    b = Biglietteria(db_copia)
+    id_corsa = corsa_prenotabile(b)
+    cliente = b.cerca_clienti("esempio.test")[0]
+    with pytest.raises(ErroreDominio, match="Posti insufficienti"):
+        for _ in range(30):
+            b.crea_prenotazione(id_corsa, cliente.id_cliente, [RigaRichiesta(codice_biglietto="DCKA", quantita=50)])
+
+
+def test_ricerca_cliente_troppo_corta(db_base: Path) -> None:
+    with pytest.raises(ErroreDominio, match="almeno 3"):
+        Biglietteria(db_base).cerca_clienti("ab")

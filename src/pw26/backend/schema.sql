@@ -1,4 +1,4 @@
--- Schema generato dalla struttura della biglietteria reale di riferimento (29 tabelle del nucleo).
+-- Schema generato dalla struttura della biglietteria reale di riferimento (30 tabelle del nucleo).
 -- Nomi di tabelle e colonne identici all'originale MariaDB; tipi tradotti per SQLite.
 -- Nessun dato reale: le righe transazionali sono sintetiche (vedi genera.py).
 
@@ -29,6 +29,16 @@ CREATE TABLE biglietti (
     flag_prevendita_obbligatorio INTEGER NOT NULL DEFAULT 0,  -- tinyint(1)
     quantita_max_per_esclusivo INTEGER,  -- tinyint(1)
     descrittivo INTEGER  -- tinyint(1)
+);
+
+CREATE TABLE biglietti_testi (
+    id_biglietto INTEGER NOT NULL DEFAULT 0,  -- int(11)
+    id_lingua INTEGER NOT NULL DEFAULT 0,  -- int(11)
+    descrizione TEXT NOT NULL DEFAULT '',  -- varchar(100)
+    updated_by INTEGER NOT NULL DEFAULT 0,  -- int(11)
+    updated_at TEXT,  -- timestamp
+    nome TEXT,  -- varchar(50)
+    created_at TEXT  -- timestamp
 );
 
 CREATE TABLE clienti (

@@ -18,7 +18,7 @@ Tutti i dati sono **sintetici**: nessun dato personale reale né aziendale riser
 
 ## Piano di lavoro
 
-Avanzamento Ogni milestone è verificabile (test o artefatto).
+Ogni milestone è verificabile (test o artefatto).
 
 | # | Milestone |
 |---|---|
@@ -42,11 +42,23 @@ uv run python -m pw26.backend.genera          # crea data/golfo.db (≈6.000 pre
 uv run pytest -q                              # test
 ```
 
+### Server MCP
+
+```bash
+uv run python -m pw26.mcp_server.server                          # stdio (per client MCP locali)
+uv run python -m pw26.mcp_server.server --http --porta 8765      # HTTP su http://127.0.0.1:8765/mcp
+uv run python -m pw26.mcp_server.server --http --host 0.0.0.0    # server dimostrativo in rete (solo DB sintetico!)
+uv run python -m pw26.mcp_server.documenta                       # rigenera docs/tool.md dagli schemi reali
+```
+
+7 tool (5 di lettura, 2 di scrittura con `destructive_hint`): vedi [`docs/tool.md`](docs/tool.md).
+La logica di dominio è in `src/pw26/backend/servizi.py`, indipendente dal protocollo; il server MCP è un adattatore sottile.
+
 ### Dati
 
 | Tipo | Origine |
 |---|---|
-| Struttura (29 tabelle) | Identica al nucleo della biglietteria reale di riferimento (`src/pw26/backend/schema.sql`) |
+| Struttura (30 tabelle) | Identica al nucleo della biglietteria reale di riferimento (`src/pw26/backend/schema.sql`) |
 | Riferimento: porti, navi, tratte, orari 2026, configurazioni, listini | `data/riferimento/*.csv` |
 | Prezzi | Medie aggregate perturbate ±8% e arrotondate (`data/calibrazione.json`) |
 | Clienti, targhe, prenotazioni, biglietti, pagamenti | **Generati** con Faker, calibrati solo su quote percentuali aggregate |

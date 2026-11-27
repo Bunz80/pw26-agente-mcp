@@ -1,18 +1,18 @@
 {
- "nota": "Statistiche aggregate e anonime (quote percentuali, prezzi medi perturbati ±8% e arrotondati a 0,50 €). Nessuna riga reale.",
+ "nota": "Statistiche aggregate e anonime (quote percentuali, prezzi medi perturbati ±8% e arrotondati a 0,50 €). Nessuna riga reale. Dicembre stimato come gennaio (dato 2026 incompleto alla data di estrazione).",
  "quota_per_mese": {
-  "1": 0.0357,
-  "2": 0.0347,
-  "3": 0.0477,
-  "4": 0.066,
-  "5": 0.0917,
-  "6": 0.0959,
-  "7": 0.1525,
-  "8": 0.1684,
-  "9": 0.1321,
-  "10": 0.1154,
-  "11": 0.0594,
-  "12": 0.0006
+  "1": 0.0345,
+  "2": 0.0335,
+  "3": 0.0461,
+  "4": 0.0638,
+  "5": 0.0886,
+  "6": 0.0926,
+  "7": 0.1473,
+  "8": 0.1627,
+  "9": 0.1276,
+  "10": 0.1115,
+  "11": 0.0574,
+  "12": 0.0345
  },
  "mix_tipologie_per_mese": {
   "1": {
@@ -119,12 +119,13 @@
    "32": 0.3917
   },
   "12": {
-   "1": 0.402,
-   "2": 0.07,
-   "11": 0.2937,
-   "14": 0.0114,
-   "26": 0.0008,
-   "32": 0.2221
+   "1": 0.4629,
+   "2": 0.0605,
+   "11": 0.0781,
+   "14": 0.0009,
+   "26": 0.0045,
+   "29": 0.0013,
+   "32": 0.3917
   }
  },
  "righe_medie_per_prenotazione": 5.1,

@@ -76,7 +76,7 @@ class Generatore:
         semplici = [
             "navi", "navi_configurazioni", "navi_sezioni", "navi_configurazioni_sezioni",
             "navi_configurazioni_sezioni_biglietti", "tratte_navi", "stagioni", "tariffe",
-            "biglietti", "listini_codici", "listini_dettaglio", "ive", "pagamenti_modalita", "corse",
+            "biglietti", "biglietti_testi", "listini_codici", "listini_dettaglio", "ive", "pagamenti_modalita", "corse",
         ]
         for nome in semplici:
             for r in leggi_csv(nome):
@@ -179,6 +179,8 @@ class Generatore:
             tipi = [t for t in per_tipo if str(t) in mix] or list(per_tipo)
             partenza = datetime.combine(date.fromisoformat(pdata), time.fromisoformat(pora or "08:00:00"))
             creata = partenza - timedelta(days=self.rnd.randint(0, 45), hours=self.rnd.randint(1, 12))
+            limite = datetime.combine(OGGI, time(12, 0)) - timedelta(minutes=self.rnd.randint(0, 60 * 24 * 20))
+            creata = min(creata, limite)
             id_cliente = self.rnd.choice(clienti)
             stato = 1 if self.rnd.random() < self.cal["quota_stato_prenotazione"]["1"] else 0
             scelte: dict[int, list] = {}
