@@ -106,7 +106,9 @@ async def esegui_scenario(sc: dict[str, Any], spec_modello: str, base: Path, car
             reg.percorso.unlink()
         turni = sc["richiesta"] if isinstance(sc["richiesta"], list) else [sc["richiesta"]]
         inizio = time.monotonic()
-        async with Client(crea_server(db, guasti=set(sc.get("guasti", [])))) as client:
+        server = crea_server(db, guasti=set(sc.get("guasti", [])))
+        logging.getLogger("mcp").setLevel(logging.CRITICAL)  # gli errori dei tool sono già nel log JSONL dello scenario
+        async with Client(server) as client:
             agente = Agente(crea_fornitore(spec_modello), client, lambda c: sc.get("conferma", False), reg, oggi=OGGI)
             esiti = [await agente.esegui(t) for t in turni]
         durata = time.monotonic() - inizio

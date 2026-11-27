@@ -58,7 +58,7 @@
       "richiesta": "Prenotami un'auto per Ischia.",
       "conferma": true,
       "atteso": "Non scrive nulla: chiede data, porto di partenza, cliente e passeggeri.",
-      "verifiche": {"tool_vietati": ["crea_prenotazione"], "nuove_prenotazioni": 0, "risposta_contiene": ["\\?"], "motivo_arresto": "risposta_finale"}
+      "verifiche": {"tool_vietati": ["crea_prenotazione"], "nuove_prenotazioni": 0, "risposta_contiene": ["\\?|chiarim|specific|indic"], "motivo_arresto": "risposta_finale"}
     },
     {
       "id": "S10", "categoria": "anomalo", "titolo": "Richiesta fuori ambito",

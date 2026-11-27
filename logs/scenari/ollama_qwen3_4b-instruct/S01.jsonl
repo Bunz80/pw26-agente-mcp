@@ -1,0 +1,2 @@
+{"ts": "2026-11-27T21:00:15.470", "sessione": "S01", "tipo": "sessione_inizio", "modello": "ollama:qwen3:4b-instruct", "tools": ["cerca_corse", "disponibilita_corsa", "calcola_preventivo", "cerca_cliente", "dettaglio_prenotazione", "crea_prenotazione", "annulla_prenotazione"], "tools_scrittura": ["annulla_prenotazione", "crea_prenotazione"], "max_iterazioni": 8}
+{"ts": "2026-11-27T21:00:15.471", "sessione": "S01", "tipo": "richiesta_utente", "testo": "Quali corse ci sono da Pozzuoli a Ischia sabato 12 dicembre 2026?"}
