@@ -79,8 +79,10 @@ def _argomenti(valore: Any) -> dict[str, Any]:
 class OllamaFornitore(FornitoreModello):
     """Modello eseguito in locale tramite l'API /api/chat di Ollama."""
 
-    def __init__(self, modello: str = "qwen3:8b", url: str = "http://127.0.0.1:11434", timeout: float = 300, temperatura: float = 0.0) -> None:
-        self.modello, self.url, self.temperatura = modello, url.rstrip("/"), temperatura
+    def __init__(self, modello: str = "qwen3:8b", url: str = "http://127.0.0.1:11434", timeout: float = 300, temperatura: float = 0.0,
+                 contesto: int = 8192, mantieni: str = "2m") -> None:
+        """contesto: finestra in token (limita la RAM); mantieni: per quanto il modello resta in memoria dopo l'uso."""
+        self.modello, self.url, self.temperatura, self.contesto, self.mantieni = modello, url.rstrip("/"), temperatura, contesto, mantieni
         self.nome = f"ollama:{modello}"
         self.http = httpx.Client(timeout=timeout)
 
@@ -95,7 +97,8 @@ class OllamaFornitore(FornitoreModello):
     def genera(self, messaggi: list[Messaggio], tools: list[DefinizioneTool]) -> RispostaModello:
         inizio = time.monotonic()
         corpo = {"model": self.modello, "messages": [self._messaggio(m) for m in messaggi], "tools": _tools_formato_openai(tools),
-                 "stream": False, "think": False, "options": {"temperature": self.temperatura}}
+                 "stream": False, "think": False, "keep_alive": self.mantieni,
+                 "options": {"temperature": self.temperatura, "num_ctx": self.contesto}}
         try:
             r = self.http.post(f"{self.url}/api/chat", json=corpo)
             r.raise_for_status()
@@ -173,7 +176,8 @@ def crea_fornitore(spec: str | None = None) -> FornitoreModello:
     spec = spec or os.environ.get("PW26_MODELLO", "ollama:qwen3:8b")
     tipo, _, modello = spec.partition(":")
     if tipo == "ollama":
-        return OllamaFornitore(modello or "qwen3:8b", os.environ.get("PW26_OLLAMA_URL", "http://127.0.0.1:11434"))
+        return OllamaFornitore(modello or "qwen3:8b", os.environ.get("PW26_OLLAMA_URL", "http://127.0.0.1:11434"),
+                               contesto=int(os.environ.get("PW26_CONTESTO", "8192")))
     if tipo == "openai":
         url = os.environ.get("PW26_OPENAI_URL")
         if not url:
