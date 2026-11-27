@@ -18,22 +18,22 @@ Tutti i dati sono **sintetici**: nessun dato personale reale né aziendale riser
 
 ## Piano di lavoro
 
-Avanzamento obiettivo: 5–8% al giorno. Ogni milestone è verificabile (test o artefatto).
+Avanzamento Ogni milestone è verificabile (test o artefatto).
 
-| # | Milestone | Peso | Entro |
-|---|---|---|---|
-| M0 | Repository, struttura, piano | 5% | 27/11 |
-| M1 | Schema ER + base dati + dati sintetici | 10% | 02/12 |
-| M2 | Server MCP: 5 tool con schema I/O + test | 15% | 07/12 |
-| — | *Pausa esami 08–14/12* | — | — |
-| M3 | Astrazione provider (Ollama + cloud free tier) | 10% | 17/12 |
-| M4 | Ciclo agentico: max iterazioni, stop, errori, HITL | 15% | 22/12 |
-| M5 | Log strutturato JSONL con token + CLI | 5% | 24/12 |
-| M6 | 10+ scenari eseguiti, log e screenshot | 10% | 03/01 |
-| M7 | Diagrammi UML (casi d'uso, classi, sequenza) + ER | 10% | 07/01 |
-| M8 | Rapporto: contesto, design, snippet, analisi costi/benefici | 15% | 14/01 |
-| M9 | Consegna per pre-valutazione | 5% | 16/01 |
-| — | Revisioni dopo il feedback (entro 01/02) | — | 15/02 |
+| # | Milestone |
+|---|---|
+| M0 | Repository, struttura, piano |
+| M1 | Schema ER + base dati + dati sintetici |
+| M2 | Server MCP: 5 tool con schema I/O + test |
+| — | *Pausa esami 08–14/12* |
+| M3 | Astrazione provider (Ollama + cloud free tier) |
+| M4 | Ciclo agentico: max iterazioni, stop, errori, HITL |
+| M5 | Log strutturato JSONL con token + CLI |
+| M6 | 10+ scenari eseguiti, log e screenshot |
+| M7 | Diagrammi UML (casi d'uso, classi, sequenza) + ER |
+| M8 | Rapporto: contesto, design, snippet, analisi costi/benefici |
+| M9 | Consegna per pre-valutazione |
+| — | Revisioni dopo il feedback (entro 01/02) |
 
 ## Installazione
 
