@@ -54,6 +54,23 @@ uv run python -m pw26.mcp_server.documenta                       # rigenera docs
 7 tool (5 di lettura, 2 di scrittura con `destructive_hint`): vedi [`docs/tool.md`](docs/tool.md).
 La logica di dominio è in `src/pw26/backend/servizi.py`, indipendente dal protocollo; il server MCP è un adattatore sottile.
 
+### Agente
+
+```bash
+brew install ollama && ollama pull qwen3:8b                      # modello locale
+uv run python -m pw26.harness.cli                                # chat da terminale (server MCP in-process)
+uv run python -m pw26.harness.cli --server http://<host>:8765/mcp   # contro il server dimostrativo
+PW26_MODELLO=openai:<modello> PW26_OPENAI_URL=<url>/v1 PW26_OPENAI_KEY=<chiave> uv run python -m pw26.harness.cli
+```
+
+| Requisito traccia | Dove |
+|---|---|
+| Ciclo agentico scritto a mano, max iterazioni, arresti espliciti | `harness/agente.py` (`risposta_finale`, `max_iterazioni`, `troppi_errori`, `errore_modello`) |
+| Tool inesistenti, falliti, parametri non validi | `Agente._esegui_tool` → errore restituito al modello per l'autocorrezione |
+| Conferma prima delle scritture (human-in-the-loop) | tool con `destructive_hint` → callback `conferma` |
+| Log strutturato con token | `harness/registro.py` → `logs/<sessione>.jsonl` |
+| Astrazione dal fornitore | `harness/modello.py`: `OllamaFornitore`, `OpenAICompatibileFornitore`, `FintoFornitore` (test) |
+
 ### Dati
 
 | Tipo | Origine |
