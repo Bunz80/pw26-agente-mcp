@@ -1,0 +1,29 @@
+# Dichiarazione sull'uso di assistenti AI
+
+La traccia del PW 26 richiede di indicare l'eventuale utilizzo di assistenti AI per la programmazione e per la scrittura
+dell'elaborato.
+
+**Strumento:** Claude Code (Anthropic), assistente di programmazione a riga di comando.
+
+## Programmazione
+
+| Attività | Ruolo dell'assistente | Ruolo dello studente |
+|---|---|---|
+| Scelta di processo, perimetro e architettura | Proposte e analisi critica delle alternative | Decisione, vincoli (struttura identica al gestionale reale, dati sintetici, modello locale, server dimostrativo) |
+| Schema e dati sintetici | Traduzione dello schema in SQLite, generatore con Faker | Requisiti, verifica della plausibilità dei dati rispetto al dominio |
+| Server MCP, harness, scenari | Prima stesura del codice e dei test | Revisione, esecuzione, verifica dei risultati, richiesta di correzioni |
+| Diagnosi dei problemi | Analisi dei log e proposte di correzione | Validazione delle correzioni sui log e sui test |
+
+Il ciclo agentico non usa framework che forniscano il ciclo già pronto: è scritto nel progetto (`src/pw26/harness/agente.py`).
+
+## Scrittura dell'elaborato
+
+L'assistente ha preparato una bozza strutturata secondo il template ufficiale (`docs/relazione/relazione.md`), basata
+sul codice, sui log e sui risultati reali degli scenari. Lo studente ha scritto le parti sul contesto aziendale e sul
+percorso di studio, ha rivisto e riscritto il testo e ha verificato ogni dato numerico. ⟦Completare con le parti
+effettivamente riscritte.⟧
+
+## Verifiche
+
+Ogni affermazione quantitativa del rapporto (token, tempi, esiti) proviene dai file in `docs/risultati/` e
+`logs/scenari/`, generati dall'esecuzione reale degli scenari, e non da stime dell'assistente.
