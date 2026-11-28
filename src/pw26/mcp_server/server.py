@@ -100,7 +100,7 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
     @mcp.tool(annotations=SCRITTURA)
     @dominio
     def annulla_prenotazione(numero: str) -> Prenotazione:
-        """SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica, come nel sistema di riferimento)."""
+        """SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il record resta, con data di annullamento)."""
         return b.annulla_prenotazione(numero)
 
     return mcp

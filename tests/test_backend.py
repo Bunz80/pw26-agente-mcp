@@ -75,3 +75,4 @@ def test_generazione_deterministica(tmp_path: Path) -> None:
     b = sqlite3.connect(costruisci(tmp_path / "b.db", prenotazioni=50, clienti=10, seme=1))
     q = "SELECT numero, id_cliente FROM prenotazioni ORDER BY id_prenotazione"
     assert a.execute(q).fetchall() == b.execute(q).fetchall()
+

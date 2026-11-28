@@ -10,7 +10,7 @@ Generata da `pw26.mcp_server.documenta` sugli schemi effettivi del server.
 | `cerca_cliente` | lettura | Cerca clienti (agenzie, aziende o privati) per nome/ragione sociale, partita IVA, email o codice fiscale. |
 | `dettaglio_prenotazione` | lettura | Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, totale, pagato e stato. |
 | `crea_prenotazione` | scrittura | SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capacità della nave. |
-| `annulla_prenotazione` | scrittura | SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica, come nel sistema di riferimento). |
+| `annulla_prenotazione` | scrittura | SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il record resta, con data di annullamento). |
 
 ## `cerca_corse`
 
@@ -473,21 +473,21 @@ Cerca clienti (agenzie, aziende o privati) per nome/ragione sociale, partita IVA
       "id_cliente": 717,
       "nominativo": "Adinolfi-Morandini SPA",
       "partita_iva": "22181690714",
-      "citta": "Fiorano Al Serio",
+      "citta": "Giustino",
       "email": "adinolfimorandinispa716@esempio.test"
     },
     {
       "id_cliente": 777,
       "nominativo": "Agostinelli-Tomasetti Group",
       "partita_iva": "32698340398",
-      "citta": "Tissano",
+      "citta": "Borgo San Giacomo",
       "email": "agostinellitomasetti776@esempio.test"
     },
     {
       "id_cliente": 159,
       "nominativo": "Ajello, Taccola e Giolitti e figli",
       "partita_iva": "97767190776",
-      "citta": "Castell'Alfero",
+      "citta": "San Pietro Sovera",
       "email": "ajellotaccolaegiolit158@esempio.test"
     },
     {
@@ -723,7 +723,7 @@ _Tool di scrittura: nell'harness viene eseguito solo dopo conferma esplicita del
 
 ## `annulla_prenotazione`
 
-SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica, come nel sistema di riferimento).
+SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il record resta, con data di annullamento).
 
 **Effetti sui dati:** Imposta `prenotazioni.deleted_at` (cancellazione logica); i posti tornano disponibili. Rifiutata se i biglietti sono già emessi.
 
