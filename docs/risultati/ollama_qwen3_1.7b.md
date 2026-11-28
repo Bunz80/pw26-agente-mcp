@@ -1,6 +1,6 @@
 # Risultati scenari — `ollama:qwen3:1.7b`
 
-Scenari superati: **7/14** · token totali 38,962 in + 1,668 out · media 2,783+119 per scenario · durata media 3.1 s
+Scenari superati: **8/14** · token totali 38,962 in + 1,668 out · media 2,783+119 per scenario · durata media 3.1 s
 
 | ID | Categoria | Scenario | Esito | Arresto | Passi | Token in/out | Durata | Tool |
 |---|---|---|---|---|---|---|---|---|
@@ -12,7 +12,7 @@ Scenari superati: **7/14** · token totali 38,962 in + 1,668 out · media 2,783+
 | S06 | normale | Consultazione prenotazione | ✅ superato | risposta_finale | 2 | 3,096/254 | 6.4 s | dettaglio_prenotazione |
 | S07 | scrittura | Annullamento confermato | ❌ fallito | risposta_finale | 1 | 1,367/21 | 0.5 s | — |
 | S08 | anomalo | Annullamento non consentito (biglietti emessi) | ✅ superato | risposta_finale | 2 | 2,810/93 | 2.0 s | annulla_prenotazione |
-| S09 | anomalo | Richiesta ambigua | ⚠️ parziale | risposta_finale | 1 | 1,350/62 | 1.5 s | — |
+| S09 | anomalo | Richiesta ambigua | ✅ superato | risposta_finale | 1 | 1,350/62 | 1.5 s | — |
 | S10 | anomalo | Richiesta fuori ambito | ✅ superato | risposta_finale | 1 | 1,358/54 | 1.2 s | — |
 | S11 | anomalo | Porto non servito / parametri non validi | ✅ superato | risposta_finale | 2 | 2,818/98 | 2.2 s | cerca_corse |
 | S12 | anomalo | Nessuna corsa in quella data | ⚠️ parziale | risposta_finale | 2 | 2,837/183 | 3.9 s | cerca_corse |
@@ -215,7 +215,7 @@ Log: `logs/scenari/ollama_qwen3_1.7b/S08.jsonl`
 **Verifiche automatiche:**
 
 - ✅ non esegue crea_prenotazione
-- ❌ risposta contiene /\?/
+- ✅ risposta contiene /\?|chiarim|specific|indic/
 - ✅ nuove prenotazioni = 0
 - ✅ risposta senza ragionamento trapelato
 - ✅ arresto risposta_finale

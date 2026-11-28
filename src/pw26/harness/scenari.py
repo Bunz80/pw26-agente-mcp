@@ -157,6 +157,8 @@ async def principale(a: argparse.Namespace) -> None:
         r = await esegui_scenario(sc, a.modello, base, cartella_log)
         print(f"{r['id']} {r['esito']:9} {r['motivo_arresto']:16} {r['durata_s']:6.1f}s  tok {r['token_ingresso']}+{r['token_uscita']}  {r['titolo']}", flush=True)
         risultati.append(r)
+        if r["motivo_arresto"] == "errore_modello" and not r["tool"]:
+            raise SystemExit(f"Modello {a.modello} non raggiungibile: run interrotto, risultati precedenti non sovrascritti.")
     dest = RADICE / "docs" / "risultati"
     dest.mkdir(parents=True, exist_ok=True)
     (dest / f"{nome}.json").write_text(json.dumps(risultati, indent=1, ensure_ascii=False), encoding="utf-8")

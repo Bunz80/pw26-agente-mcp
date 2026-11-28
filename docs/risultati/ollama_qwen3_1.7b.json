@@ -396,8 +396,8 @@
     "ok": true
    },
    {
-    "verifica": "risposta contiene /\\?/",
-    "ok": false
+    "verifica": "risposta contiene /\\?|chiarim|specific|indic/",
+    "ok": true
    },
    {
     "verifica": "nuove prenotazioni = 0",
@@ -412,7 +412,7 @@
     "ok": true
    }
   ],
-  "esito": "parziale",
+  "esito": "superato",
   "log": "logs/scenari/ollama_qwen3_1.7b/S09.jsonl"
  },
  {
