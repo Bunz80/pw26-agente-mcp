@@ -36,7 +36,7 @@ async def sessione(args: argparse.Namespace) -> None:
         agente = Agente(crea_fornitore(args.modello), client, conferma_da_terminale, registro,
                         max_iterazioni=args.max_iterazioni, oggi=date.fromisoformat(args.oggi))
         await agente.prepara()
-        print(f"Golfo Linee Marittime – assistente back-office ({agente.fornitore.nome}). Log: {registro.percorso}")
+        print(f"Golfo Linee Marittime – assistente back-office ({agente.fornitore.nome}). Log: {registro.percorso.relative_to(RADICE)}")
         richieste = [args.richiesta] if args.richiesta else None
         while True:
             testo = richieste.pop(0) if richieste else (None if args.richiesta else input("\n> ").strip())

@@ -486,8 +486,23 @@ Nello scenario S07 il log è di due sole righe utili:
 L'agente afferma di aver annullato, ma non ha invocato alcun tool: nella base dati la prenotazione è ancora attiva. Senza
 log e senza la verifica sullo stato della base dati, l'operatore avrebbe creduto all'annullamento.
 
-⟦Inserire 2–3 screenshot della riga di comando: una consultazione (S01), una prenotazione con la richiesta di conferma,
-un errore gestito. Si producono con `uv run python -m pw26.harness.cli --modello ollama:qwen3:1.7b --oggi 2026-11-27`.⟧
+Le figure seguenti mostrano l'interfaccia a riga di comando in tre sessioni reali con il modello da 1,7B, eseguite su
+una copia della base dati (i log JSONL corrispondenti sono in `docs/screenshot/log/`).
+
+![Consultazione](../screenshot/1-consultazione.png)
+
+*Figura 5 – Consultazione: una sola invocazione di `cerca_corse`, quattro corse corrette; in fondo il riepilogo
+dell'harness (motivo di arresto, passi, token, tool usati).*
+
+![Errore gestito](../screenshot/2-errore-gestito.png)
+
+*Figura 6 – Errore gestito: il porto richiesto non è servito; il server restituisce un errore che elenca i porti
+validi e l'agente lo riporta all'operatore invece di inventare corse.*
+
+![Conferma di una scrittura](../screenshot/3-conferma-scrittura.png)
+
+*Figura 7 – Conferma di una scrittura: il modello propone `crea_prenotazione` con identificativi inventati e una riga
+duplicata (4 adulti invece di 2). L'operatore vede gli argomenti esatti e rifiuta; nulla viene scritto.*
 
 ## Campi di applicazione
 
