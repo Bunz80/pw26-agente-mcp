@@ -635,10 +635,22 @@ il modello rilegge l'intera conversazione.
   che un portatile d'ufficio non garantisce. Per l'uso aziendale serve una macchina dedicata. ⟦Stimare il costo della VM
   interna: core, RAM, quota di ammortamento.⟧
 - *Servizio cloud a consumo.* Il costo è proporzionale ai token. Con N richieste al giorno e prezzi p_in e p_out per
-  milione di token: costo giornaliero ≈ N × (2.800 × p_in + 120 × p_out) / 10⁶. Ad esempio, con 500 richieste al
-  giorno si consumano circa 1,4 milioni di token in ingresso e 60.000 in uscita al giorno. ⟦Applicare i prezzi correnti
-  di uno o due fornitori, indicando data e fonte.⟧ I piani gratuiti coprono la sperimentazione ma non la produzione, e
-  inviare dati dei clienti a un servizio esterno richiede una valutazione privacy.
+  milione di token, il costo giornaliero è circa N × (T_in × p_in + T_out × p_out) / 10⁶. La tabella applica i listini
+  pubblicati (rilevati il 30/11/2026, in dollari USA) a 500 richieste al giorno in due ipotesi:
+  - la media misurata con il modello da 1,7B, pari a 2.800 token in ingresso e 120 in uscita;
+  - una prenotazione completa con quattro tool concatenati, pari a circa 8.000 token in ingresso e 300 in uscita,
+    come in S04 con il modello da 8B.
+
+| Fornitore e modello | Prezzo per milione di token (ingresso / uscita) | Al mese, 2.800 + 120 token | Al mese, 8.000 + 300 token |
+|---|---|---|---|
+| OpenRouter · Qwen3 30B A3B | $0,12 / $0,50 | ~$6 | ~$17 |
+| Groq · Qwen3 32B | $0,29 / $0,59 | ~$13 | ~$37 |
+| Groq · Llama 3.3 70B | $0,59 / $0,79 | ~$26 | ~$74 |
+
+  Anche nell'ipotesi più costosa la spesa resta di poche decine di euro al mese. I piani gratuiti coprono la
+  sperimentazione ma non la produzione, e inviare dati dei clienti a un servizio esterno richiede una valutazione
+  privacy (trasferimento dei dati, nomina del responsabile del trattamento). ⟦Verificare i prezzi sulle pagine
+  ufficiali prima della consegna.⟧
 
 Il costo in token è quindi contenuto rispetto al costo del lavoro dell'operatore. I costi veri sono l'infrastruttura
 per il modello locale e il tempo di supervisione: la conferma umana resta necessaria.
@@ -677,16 +689,18 @@ principale di analisi: tutti gli errori della sezione precedente sono stati diag
 
 # Bibliografia e sitografia
 
-⟦Verificare le voci e le date di consultazione.⟧
+Siti consultati l'ultima volta il 30/11/2026.
 
-- Model Context Protocol, *Specification*, modelcontextprotocol.io.
+- Model Context Protocol, *Specification*, versione 2025-11-25, modelcontextprotocol.io/specification/2025-11-25.
 - Model Context Protocol, *Python SDK*, github.com/modelcontextprotocol/python-sdk.
-- Yao S. et al., *ReAct: Synergizing Reasoning and Acting in Language Models*, ICLR 2023.
-- Schick T. et al., *Toolformer: Language Models Can Teach Themselves to Use Tools*, NeurIPS 2023.
-- Anthropic, *Building effective agents*, 2024.
-- Qwen Team, *Qwen3 Technical Report*, 2025.
-- OWASP, *Top 10 for Large Language Model Applications*, 2025 (LLM06: Excessive Agency).
-- Regolamento (UE) 2024/1689 del Parlamento europeo e del Consiglio (Regolamento sull'intelligenza artificiale).
+- Yao S. et al., *ReAct: Synergizing Reasoning and Acting in Language Models*, ICLR 2023, arXiv:2210.03629.
+- Schick T. et al., *Toolformer: Language Models Can Teach Themselves to Use Tools*, NeurIPS 2023, arXiv:2302.04761.
+- Anthropic, *Building effective agents*, dicembre 2024, anthropic.com/engineering/building-effective-agents.
+- Qwen Team, *Qwen3 Technical Report*, 2025, arXiv:2505.09388.
+- OWASP, *Top 10 for Large Language Model Applications*, versione 2025, LLM06:2025 Excessive Agency, genai.owasp.org/llmrisk/llm06.
+- Regolamento (UE) 2024/1689 del Parlamento europeo e del Consiglio (Regolamento sull'intelligenza artificiale), in
+  particolare art. 12 (conservazione delle registrazioni) e art. 14 (sorveglianza umana).
+- Listini dei fornitori consultati il 30/11/2026: groq.com/pricing; openrouter.ai/qwen/qwen3-30b-a3b.
 - Ollama, documentazione dell'API, ollama.com.
 - Faker, documentazione, faker.readthedocs.io.
 

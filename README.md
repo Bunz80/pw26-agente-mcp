@@ -24,7 +24,7 @@ Ogni milestone è verificabile (test o artefatto).
 |---|---|
 | M0 | Repository, struttura, piano |
 | M1 | Schema ER + base dati + dati sintetici |
-| M2 | Server MCP: 5 tool con schema I/O + test |
+| M2 | Server MCP: 7 tool con schema I/O + test |
 | M3 | Astrazione provider (Ollama + cloud free tier) |
 | M4 | Ciclo agentico: max iterazioni, stop, errori, HITL |
 | M5 | Log strutturato JSONL con token + CLI |
@@ -57,11 +57,15 @@ La logica di dominio è in `src/pw26/backend/servizi.py`, indipendente dal proto
 ### Agente
 
 ```bash
-brew install ollama && ollama pull qwen3:8b                      # modello locale
-uv run python -m pw26.harness.cli                                # chat da terminale (server MCP in-process)
+brew install ollama && ollama pull qwen3:1.7b                    # modello locale leggero (1,4 GB)
+uv run python -m pw26.harness.cli --modello ollama:qwen3:1.7b    # chat da terminale (server MCP in-process)
 uv run python -m pw26.harness.cli --server http://<host>:8765/mcp   # contro il server dimostrativo
 PW26_MODELLO=openai:<modello> PW26_OPENAI_URL=<url>/v1 PW26_OPENAI_KEY=<chiave> uv run python -m pw26.harness.cli
 ```
+
+Variabili utili: `PW26_CONTESTO` (finestra in token, default 8192), `PW26_PENSA=1` (ragionamento dei modelli "thinking",
+registrato solo nel log), `PW26_DB` (base dati alternativa). Per i modelli Qwen3 da 4B in su usare le varianti
+`-instruct`: quelle "thinking" ragionano sempre e sono molto più lente.
 
 | Requisito traccia | Dove |
 |---|---|
@@ -70,6 +74,25 @@ PW26_MODELLO=openai:<modello> PW26_OPENAI_URL=<url>/v1 PW26_OPENAI_KEY=<chiave> 
 | Conferma prima delle scritture (human-in-the-loop) | tool con `destructive_hint` → callback `conferma` |
 | Log strutturato con token | `harness/registro.py` → `logs/<sessione>.jsonl` |
 | Astrazione dal fornitore | `harness/modello.py`: `OllamaFornitore`, `OpenAICompatibileFornitore`, `FintoFornitore` (test) |
+
+Oltre ai requisiti, dopo ogni risposta l'harness mostra le **operazioni sui dati realmente eseguite** e segnala le
+incoerenze (`verifica_risposta`): azioni dichiarate ma non eseguite, orari assenti dai risultati dei tool.
+
+### Scenari di test
+
+```bash
+uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b            # 14 scenari, ~1 minuto
+uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b --solo S04,S05
+```
+
+Ogni scenario parte da una copia pulita della base dati; le verifiche automatiche controllano tool usati, risposta e
+stato del DB. Risultati in `docs/risultati/` (esecuzione iniziale `*_prima.*` ed esecuzione dopo le correzioni), log
+JSONL per scenario in `logs/scenari/`.
+
+| Esecuzione (qwen3:1.7b) | Superati | Parziali | Falliti |
+|---|---|---|---|
+| Iniziale | 8 | 5 | 1 |
+| Dopo le correzioni | 9 | 4 | 1 |
 
 ### Dati
 
@@ -82,6 +105,21 @@ PW26_MODELLO=openai:<modello> PW26_OPENAI_URL=<url>/v1 PW26_OPENAI_KEY=<chiave> 
 
 Il generatore rispetta i vincoli della biglietteria di riferimento: biglietti vendibili = listino della corsa ∩ configurazione nave, capacità per sezione, totale pagamento = somma righe, biglietti emessi solo per corse già partite.
 
+## Documentazione e relazione
+
+| Cosa | Dove |
+|---|---|
+| Documentazione dei tool (schemi, esempi reali) | [`docs/tool.md`](docs/tool.md) |
+| Diagrammi UML ed ER (Mermaid, SVG, PNG) | [`docs/diagrammi/`](docs/diagrammi/diagrammi.md) |
+| Screenshot della CLI con i log delle sessioni | [`docs/screenshot/`](docs/screenshot) |
+| Relazione (sorgente) | [`docs/relazione/relazione.md`](docs/relazione/relazione.md) |
+| Relazione impaginata nel template ufficiale | `docs/relazione/PW26_relazione.docx` |
+
+```bash
+uv run --with python-docx python docs/relazione/impagina.py      # rigenera il .docx da relazione.md
+```
+
 ## Uso di assistenti AI
 
-Come richiesto dalla traccia, l'uso di assistenti AI per programmazione e stesura è dichiarato nel rapporto (`docs/`).
+Come richiesto dalla traccia, l'uso di assistenti AI per programmazione e stesura è dichiarato in
+[`docs/uso-ai.md`](docs/uso-ai.md) e nel rapporto.
