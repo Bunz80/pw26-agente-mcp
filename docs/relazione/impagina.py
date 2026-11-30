@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 from docx import Document
@@ -21,6 +22,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 LARGHEZZA_TABELLE_CM = 16.0
+AUTORE = "Salvatore Pisani"
 
 QUI = Path(__file__).resolve().parent
 FONT = "Times New Roman"
@@ -257,6 +259,12 @@ def main() -> None:
         formato(p, WD_ALIGN_PARAGRAPH.LEFT, prima=14, dopo=6)
         scrivi(doc, sez[titolo], 15.5)
 
+    proprieta = doc.core_properties
+    adesso = datetime.now(timezone.utc).replace(microsecond=0)
+    proprieta.author = proprieta.last_modified_by = AUTORE
+    proprieta.title = "Project Work PW 26"
+    proprieta.created = proprieta.created if proprieta.author == AUTORE and proprieta.created.year >= 2026 else adesso
+    proprieta.modified = adesso
     doc.save(a.uscita)
     parole = sum(len(re.sub(r"```.*?```", "", "\n".join(sez[t]), flags=re.S).split()) for t in list(SEZIONI) + CODA)
     print(f"scritto {a.uscita} · circa {parole:,} parole (esclusi codice e frontespizio)")
