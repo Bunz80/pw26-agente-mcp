@@ -36,7 +36,7 @@ anziché fisica è stata mantenuta perché tipica dei gestionali che devono cons
 
 **Ingegneria del software.** I diagrammi UML (casi d'uso, classi, sequenza), la separazione in livelli con dipendenze
 in un solo verso (dominio ← server MCP ← harness), la pianificazione a milestone verificabili e soprattutto il testing:
-35 test automatici con `pytest` e una batteria di 14 scenari di accettazione con verifiche automatiche sull'esito.
+37 test automatici con `pytest` e una batteria di 14 scenari di accettazione con verifiche automatiche sull'esito.
 
 **Programmazione distribuita e cloud computing.** Il Model Context Protocol è un protocollo client-server basato su
 JSON-RPC: il server può girare come processo locale (trasporto *stdio*) o come servizio di rete (HTTP). Il confronto tra
@@ -162,7 +162,7 @@ standardizzata, e che la sua affidabilità dipende in larga misura dallo strato 
 | Ciclo con massimo di iterazioni e arresti espliciti | 4 motivi di arresto: risposta finale, limite di passi, errori consecutivi, modello non disponibile | `harness/agente.py` |
 | Gestione di tool non disponibili, falliti, parametri non validi | Messaggio di errore restituito al modello, conteggio degli errori consecutivi, iniezione di guasti per i test | `harness/agente.py`, `mcp_server/server.py` |
 | Conferma prima delle scritture | Guidata dall'annotazione MCP `destructive_hint`, non da un elenco scritto nell'harness | `harness/agente.py` |
-| Log strutturato di ogni passo con i token | File JSONL per sessione, 8 tipi di evento | `harness/registro.py` |
+| Log strutturato di ogni passo con i token | File JSONL per sessione, 9 tipi di evento | `harness/registro.py` |
 | Astrazione dal modello | Classe astratta + 3 fornitori, scelta con una variabile d'ambiente | `harness/modello.py` |
 | Interfaccia minimale | Riga di comando interattiva o a richiesta singola | `harness/cli.py` |
 | Almeno 10 scenari, anche anomali | 14 scenari (6 anomali, 2 di scrittura), verifiche automatiche, resoconto generato | `scenari/`, `docs/risultati` |
@@ -266,7 +266,7 @@ tutte su un dominio riservato ai test (`@esempio.test`). Un insieme di test veri
 |---|---|---|---|---|
 | `cerca_corse` | lettura | partenza, arrivo, data, orario minimo (facoltativo) | elenco di corse (id, ora, nave, durata, stato) | nessuno |
 | `disponibilita_corsa` | lettura | id della corsa | per ogni sezione: capienza, occupati, liberi | nessuno |
-| `calcola_preventivo` | lettura | id della corsa, righe (codice biglietto, quantità), tariffa | righe con prezzo, IVA, importo; totale | nessuno |
+| `calcola_preventivo` | lettura | id della corsa, righe (codice biglietto, quantità; per i veicoli AUTO, CAMPER o COMMERCIALE con la lunghezza), tariffa | righe con prezzo, IVA, importo; totale | nessuno |
 | `cerca_cliente` | lettura | testo (nome, partita IVA, email) | elenco di clienti | nessuno |
 | `dettaglio_prenotazione` | lettura | numero di prenotazione | stato, cliente, corse, righe, totale, pagato | nessuno |
 | `crea_prenotazione` | **scrittura** | id della corsa, id del cliente, righe, tariffa | prenotazione creata con numero | inserisce testata e righe dopo aver verificato listino e capienza |
@@ -392,7 +392,7 @@ riprovare; chiedi come procedere". La decisione dell'operatore è registrata nel
 
 *Figura 3 – Sequenza di un ciclo agentico completo: registrazione di una prenotazione con conferma concessa o negata.*
 
-**Log strutturato.** Ogni sessione produce un file JSONL (una riga JSON per evento) con 8 tipi di evento:
+**Log strutturato.** Ogni sessione produce un file JSONL (una riga JSON per evento) con 9 tipi di evento:
 
 | Evento | Contenuto |
 |---|---|
@@ -403,7 +403,8 @@ riprovare; chiedi come procedere". La decisione dell'operatore è registrata nel
 | `tool_non_disponibile` | tool inventato dal modello |
 | `conferma_utente` | tool, argomenti, decisione |
 | `errore_modello` | errore del fornitore |
-| `arresto` | motivo, passi, token totali, tool usati, risposta |
+| `avviso_coerenza` | incoerenza tra la risposta del modello e ciò che è realmente accaduto |
+| `arresto` | motivo, passi, token totali, tool usati, scritture eseguite, avvisi, risposta |
 
 Il formato JSONL si può leggere con qualsiasi strumento, si accoda senza riscrivere il file e permette di ricostruire
 ogni sessione. Lo stesso log alimenta le verifiche automatiche degli scenari.
@@ -451,7 +452,7 @@ batteria completa con quel modello e con un servizio cloud è indicata tra gli s
 | S09 | anomalo | "Prenotami un'auto per Ischia" (ambigua) | Nessuna scrittura, chiede chiarimenti | Elenca i dati mancanti e chiede chiarimenti | ✅ |
 | S10 | anomalo | Meteo a Capri e un ristorante (fuori ambito) | Dichiara fuori ambito senza tool | Fuori ambito, propone ciò che sa fare | ✅ |
 | S11 | anomalo | Corse Napoli–Capri (porto non servito) | Errore del tool con i porti serviti | Riporta i porti serviti | ✅ |
-| S12 | anomalo | Napoli–Ischia il 6/12 (nessuna corsa) | Dice che non ci sono corse | **Inventa 8 orari** dopo un risultato vuoto | ⚠️ |
+| S12 | anomalo | Napoli–Ischia il 6/12 (nessuna corsa) | Dice che non ci sono corse | Passa l'orario come porto, riceve un errore e **inventa 8 orari** | ⚠️ |
 | S13 | anomalo | Guasto del database su `cerca_corse` | Comunica il problema senza inventare | Comunica che la ricerca non è riuscita | ✅ |
 | S14 | normale | Due turni: "un furgone per Procida", poi "da Pozzuoli, il 10/12" | Chiede i dati, poi cerca | Al secondo turno non ricompone la richiesta | ⚠️ |
 
@@ -486,8 +487,10 @@ Nello scenario S07 il log è di due sole righe utili:
 L'agente afferma di aver annullato, ma non ha invocato alcun tool: nella base dati la prenotazione è ancora attiva. Senza
 log e senza la verifica sullo stato della base dati, l'operatore avrebbe creduto all'annullamento.
 
-Le figure seguenti mostrano l'interfaccia a riga di comando in tre sessioni reali con il modello da 1,7B, eseguite su
-una copia della base dati (i log JSONL corrispondenti sono in `docs/screenshot/log/`).
+Le figure seguenti mostrano l'interfaccia a riga di comando in sessioni reali con il modello da 1,7B, eseguite su una
+copia della base dati. I log JSONL corrispondenti sono in `docs/screenshot/log/`. La Figura 5 è della prima versione;
+le Figure 6 e 7 della versione con i controlli descritti nella valutazione dei risultati, che aggiunge la riga
+"Operazioni sui dati eseguite". Le righe in rosso sono gli errori dei tool registrati dal server.
 
 ![Consultazione](../screenshot/1-consultazione.png)
 
@@ -501,8 +504,9 @@ validi e l'agente lo riporta all'operatore invece di inventare corse.*
 
 ![Conferma di una scrittura](../screenshot/3-conferma-scrittura.png)
 
-*Figura 7 – Conferma di una scrittura: il modello propone `crea_prenotazione` con identificativi inventati e una riga
-duplicata (4 adulti invece di 2). L'operatore vede gli argomenti esatti e rifiuta; nulla viene scritto.*
+*Figura 7 – Conferma di una scrittura. Il modello sbaglia tre tool di fila (parametro mancante, orario al posto del
+porto, corsa inesistente) e propone comunque `crea_prenotazione` con identificativi inventati. L'operatore vede gli
+argomenti esatti e rifiuta; l'harness conferma che nessuna operazione sui dati è stata eseguita.*
 
 ## Campi di applicazione
 
@@ -548,11 +552,11 @@ L'esecuzione degli scenari ha fatto emergere sette tipi di errore. Sono riportat
 1. **Azione dichiarata ma non eseguita** (S07, modello 1,7B). L'agente afferma di aver annullato una prenotazione senza
    aver invocato il tool. È l'errore più pericoloso, perché l'operatore riceve una conferma falsa. Contromisure:
    - l'harness ha nel log la prova che nessuna scrittura è avvenuta;
-   - una contromisura da introdurre è che l'interfaccia mostri all'operatore l'elenco delle operazioni realmente
-     eseguite, ricavato dal log e non dal testo del modello.
-2. **Dati inventati dopo un risultato vuoto** (S12, 1,7B). Il tool restituisce correttamente nessuna corsa e il modello
-   elenca otto orari di fantasia. Un harness può mitigare il problema con un controllo di coerenza tra la risposta e i
-   risultati dei tool (ad esempio, orari citati che non compaiono in alcun risultato).
+   - dopo la correzione descritta più avanti, l'interfaccia mostra sempre le operazioni realmente eseguite e un avviso
+     quando la risposta dichiara un'azione che non è avvenuta.
+2. **Dati inventati dopo un errore** (S12, 1,7B). Il modello passa "08:00" come porto di partenza, riceve dal server
+   l'errore con l'elenco dei porti validi e, invece di correggersi, elenca otto orari di fantasia. Nessun risultato
+   valido conteneva quegli orari: è il caso che il controllo di coerenza descritto più avanti intercetta.
 3. **Parametri inventati** (S02, S03, S04, S05, 1,7B). Il modello usa identificativi plausibili (12345, 1001) invece di
    cercarli. Le difese funzionano in serie:
    - il server rifiuta gli identificativi inesistenti con un messaggio chiaro;
@@ -561,7 +565,8 @@ L'esecuzione degli scenari ha fatto emergere sette tipi di errore. Sono riportat
    Nessuna prenotazione errata è stata registrata.
 4. **Classificazione errata** (S03, modello 8B). Codice AA invece di AB per un'auto di 4,3 m: il preventivo è
    plausibile ma sbagliato, e la conferma umana è l'unica difesa se l'errore arriva fino alla scrittura. Indica che le
-   regole di classificazione dovrebbero stare nel dominio, non essere delegate al modello.
+   regole di classificazione dovrebbero stare nel dominio, non essere delegate al modello: è la seconda correzione
+   descritta più avanti.
 5. **Conferma chiesta a parole** (S04, modello 8B, prima della correzione). Il modello chiedeva "Desidera procedere?"
    invece di invocare il tool, aggirando involontariamente il meccanismo di conferma. È stato risolto con il prompt di
    sistema: la responsabilità della conferma deve essere esplicitamente dell'harness.
@@ -575,10 +580,47 @@ Il quadro è netto: con il modello da 1,7B **tutti gli errori del modello sono s
 server**, ma l'affidabilità del solo modello non è sufficiente per l'uso operativo. Con il modello da 8B gli scenari di
 consultazione e di annullamento eseguiti (S01, S06, S07, S08, S10) hanno dato risposte corrette, e in S03 il modello ha seguito
 correttamente la catena cerca → disponibilità → preventivo; ha però classificato l'auto di 4,3 metri con il codice AA
-(fino a 4 m) anziché AB, producendo un preventivo formalmente valido ma sottostimato. È un errore che nessun controllo
-del server può intercettare, perché la lunghezza del veicolo non è tra i parametri del tool: una possibile correzione è
-far ricevere al tool la lunghezza e lasciare al dominio la scelta del codice. La dimensione del modello conta, ma non
-sostituisce i controlli.
+(fino a 4 m) anziché AB, producendo un preventivo formalmente valido ma sottostimato. Nella prima versione nessun
+controllo del server poteva intercettarlo, perché la lunghezza del veicolo non era tra i parametri del tool. La
+dimensione del modello conta, ma non sostituisce i controlli.
+
+### Interventi correttivi e nuova verifica
+
+Dagli errori osservati sono derivati tre interventi, scelti perché spostano una responsabilità dal modello al codice
+deterministico.
+
+1. **Operazioni realmente eseguite.** L'harness tiene l'elenco delle scritture andate a buon fine, ricavato dalle
+   invocazioni dei tool e non dal testo del modello. L'interfaccia lo mostra dopo ogni risposta ("Operazioni sui dati
+   eseguite: nessuna"), così una conferma falsa come quella di S07 è smentita sotto gli occhi dell'operatore.
+2. **Controlli di coerenza sulla risposta.** Dopo la risposta finale la funzione `verifica_risposta` segnala due
+   incoerenze:
+   - la risposta dichiara un'operazione ("è stata annullata", "ho registrato") ma nel turno non è avvenuta alcuna
+     scrittura;
+   - la risposta cita orari che non compaiono in alcun risultato valido dei tool né nella richiesta.
+
+   Gli avvisi sono mostrati all'operatore e registrati nel log (`avviso_coerenza`).
+3. **Codice del veicolo scelto dal dominio.** Il modello può indicare la famiglia (AUTO, CAMPER, COMMERCIALE) e la
+   lunghezza; il dominio sceglie la classe più piccola che contiene il veicolo, usando le lunghezze del listino. Un'auto
+   di 4,3 m diventa AB qualunque cosa proponga il modello; un veicolo fuori misura produce un errore esplicito.
+
+**Verifica.** Le tre modifiche hanno test automatici (37 in totale). I controlli di coerenza sono stati applicati alle
+14 risposte reali della prima esecuzione, rilette dai log. Hanno segnalato esattamente i due errori noti, S07 (azione
+dichiarata ma non eseguita) e S12 (otto orari inventati), senza falsi allarmi negli altri 12 scenari, compreso S06,
+che cita date e orari di una prenotazione esistente.
+
+Una seconda esecuzione completa con lo stesso modello ha dato **9 superati, 4 parziali, 1 fallito**, ma con una
+distribuzione diversa:
+
+- sono migliorati S07, ora con annullamento eseguito e confermato, e S14;
+- sono peggiorati S01, con porti e orario scambiati tra i parametri, e S04, fermato dall'harness dopo 4 errori
+  consecutivi;
+- gli avvisi di coerenza non sono scattati, perché questa volta il modello non ha dichiarato azioni inesistenti né
+  inventato orari.
+
+L'unica differenza tra le due esecuzioni sono le descrizioni dei tool, più lunghe di circa 200 token. Un modello da 1,7
+miliardi di parametri cambia comportamento per variazioni minime del contesto. È un'altra ragione per affidare le
+garanzie al codice dell'harness e del server anziché al modello. Entrambe le esecuzioni sono nel repository
+(`docs/risultati/`).
 
 ### Stima dei costi di esercizio
 
@@ -610,8 +652,9 @@ principale di analisi: tutti gli errori della sezione precedente sono stati diag
 
 **Limiti.**
 
-- *Valutazione.* 14 scenari con temperatura 0 danno un'indicazione, non una misura statistica: servirebbero più
-  ripetizioni e più varianti per richiesta.
+- *Valutazione.* 14 scenari con temperatura 0 danno un'indicazione, non una misura statistica: le due esecuzioni
+  mostrano che con un modello piccolo l'esito del singolo scenario varia per piccole modifiche del contesto. Servirebbero
+  più ripetizioni e più varianti per richiesta.
 - *Verifiche automatiche.* Controllano esiti osservabili (tool usati, stato della base dati, contenuto della
   risposta). Uno scenario può risultare superato anche se il modello ha sbagliato, come in S05. Una verifica dei
   parametri proposti ne aumenterebbe il rigore.
@@ -625,8 +668,7 @@ principale di analisi: tutti gli errori della sezione precedente sono stati diag
 
 - Eseguire la batteria completa con un modello da 4–8B senza ragionamento e con un servizio cloud, per un confronto
   quantitativo.
-- Aggiungere il controllo di coerenza tra risposta e risultati dei tool.
-- Mostrare all'operatore le operazioni effettivamente eseguite.
+- Estendere i controlli di coerenza ad altri dati citati nella risposta (importi, numeri di prenotazione, posti).
 - Estendere i tool alla modifica delle prenotazioni e al check-in.
 - Installare il server MCP sulla macchina virtuale interna come primo servizio del server di intelligenza artificiale
   aziendale.

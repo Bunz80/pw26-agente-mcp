@@ -80,3 +80,18 @@ def test_capacita_zero_significa_illimitata(db_base: Path) -> None:
     sezioni = b.disponibilita(corsa_prenotabile(b))
     assert all((s.capacita is None) == (s.liberi is None) for s in sezioni)
     assert all(s.liberi is None or s.liberi >= 0 for s in sezioni)
+
+
+def test_codice_veicolo_scelto_dal_dominio_in_base_alla_lunghezza(db_copia):
+    from pw26.backend.servizi import Biglietteria, ErroreDominio, RigaRichiesta
+    b = Biglietteria(db_copia)
+    codice = lambda f, l: b.risolvi_codice(RigaRichiesta(codice_biglietto=f, quantita=1, lunghezza_m=l)).codice_biglietto
+    assert codice("AUTO", 3.9) == "AA"
+    assert codice("auto", 4.3) == "AB"   # l'errore AA/AB osservato con il modello da 8B
+    assert codice("AUTO", 4.8) == "AC"
+    assert codice("COMMERCIALE", 7.2) == "C075"
+    assert codice("DCKA", None) == "DCKA"  # i codici espliciti restano invariati
+    with pytest.raises(ErroreDominio, match="lunghezza"):
+        codice("AUTO", None)
+    with pytest.raises(ErroreDominio, match="Nessuna classe"):
+        codice("AUTO", 6.5)

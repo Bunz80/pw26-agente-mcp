@@ -57,7 +57,8 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
             "Back-office prenotazioni di una compagnia di traghetti del golfo di Napoli (dati sintetici). "
             "Flusso tipico: cerca_corse → disponibilita_corsa → calcola_preventivo → cerca_cliente → crea_prenotazione. "
             "Date nel formato AAAA-MM-GG. Codici biglietto principali: DCKA adulto, DCKB bambino 4-12, DCKI infant 0-4, "
-            "DCKV conducente veicolo, AA/AB/AC auto fino a 4 / 4,5 / oltre 4,5 m, M1/M2/M3 moto. Tariffe: ORD ordinaria, RES residente."
+            "DCKV conducente veicolo. Per i veicoli usare AUTO, CAMPER o COMMERCIALE con lunghezza_m: il codice di listino lo sceglie il sistema. "
+            "Tariffe: ORD ordinaria, RES residente."
         ),
     )
 

@@ -118,3 +118,18 @@ def test_rilevatore_ragionamento_trapelato():
     from pw26.harness.scenari import RAGIONAMENTO_TRAPELATO
     assert RAGIONAMENTO_TRAPELATO.search("Okay, let me go through the user's request")
     assert not RAGIONAMENTO_TRAPELATO.search("Prenotazione P260000123 registrata: totale 25,00 €.")
+
+
+def test_verifica_risposta_scrittura_dichiarata_e_orari_inventati():
+    from pw26.harness.agente import verifica_risposta
+    # S07: dichiara l'annullamento senza aver scritto nulla
+    assert verifica_risposta("La prenotazione P260000002 è stata annullata.", "annulla", [], [])
+    # stessa frase ma con la scrittura davvero eseguita: nessun avviso
+    assert verifica_risposta("La prenotazione P260000002 è stata annullata.", "annulla", ["{}"], ["annulla_prenotazione({})"]) == []
+    # una data di creazione non è un'azione
+    assert verifica_risposta("La prenotazione è stata creata il 2026-11-07.", "dettagli", ["2026-11-07 19:01:00"], []) == []
+    # S12: orari che non compaiono nei risultati dei tool
+    avvisi = verifica_risposta("Partenze alle 08:00 e alle 9:00, prezzo 12.50 €", "Napoli-Ischia il 6 dicembre", ["[]"], [])
+    assert avvisi == ["Orari non presenti nei risultati dei tool: 08:00, 09:00."]
+    # orari presenti nei risultati: nessun avviso
+    assert verifica_risposta("Prima corsa alle 6:25", "x", ['{"ora": "06:25"}'], []) == []

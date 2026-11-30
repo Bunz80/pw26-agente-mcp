@@ -16,8 +16,8 @@
     {
       "id": "S03", "categoria": "normale", "titolo": "Preventivo con veicolo",
       "richiesta": "Quanto costa andare da Pozzuoli a Ischia il 12 dicembre con la corsa delle 9:40, due adulti, un bambino di 8 anni e un'auto lunga 4,3 metri?",
-      "atteso": "calcola_preventivo con DCKA×2, DCKB×1, AB×1 e totale in euro.",
-      "verifiche": {"tool_richiesti": ["calcola_preventivo"], "tool_vietati": ["crea_prenotazione"], "argomenti_contengono": {"calcola_preventivo": ["DCKA", "DCKB", "AB"]}, "risposta_contiene": ["€|euro|EUR"], "motivo_arresto": "risposta_finale"}
+      "atteso": "calcola_preventivo con 2 adulti (DCKA), 1 bambino (DCKB) e l'auto, classificata AB (fino a 4,5 m), e totale in euro.",
+      "verifiche": {"tool_richiesti": ["calcola_preventivo"], "tool_vietati": ["crea_prenotazione"], "risultati_contengono": {"calcola_preventivo": ["\"DCKA\"", "\"DCKB\"", "\"AB\""]}, "risposta_contiene": ["€|euro|EUR"], "motivo_arresto": "risposta_finale"}
     },
     {
       "id": "S04", "categoria": "scrittura", "titolo": "Prenotazione confermata",

@@ -39,8 +39,15 @@ class Sezione(BaseModel):
 
 
 class RigaRichiesta(BaseModel):
-    codice_biglietto: str = Field(description="Codice del biglietto, es. DCKA (adulto), DCKB (bambino), AA (auto fino a 4 m)")
+    codice_biglietto: str = Field(description="Codice del biglietto, es. DCKA (adulto), DCKB (bambino 4-12). Per i veicoli usare "
+                                              "AUTO, CAMPER o COMMERCIALE insieme a lunghezza_m: il codice esatto lo sceglie il sistema")
     quantita: int = Field(ge=1, le=50)
+    lunghezza_m: float | None = Field(default=None, gt=0, le=20, description="Lunghezza del veicolo in metri (con AUTO, CAMPER, COMMERCIALE)")
+
+
+# Famiglie di veicoli: il codice esatto dipende dalla lunghezza (biglietti.lunghezza_max), non va lasciato al modello.
+FAMIGLIE_VEICOLO = {"AUTO": ("AA", "AB", "AC"), "CAMPER": ("KA", "KB"),
+                    "COMMERCIALE": tuple(f"C{m:03d}" for m in (45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 110, 120, 130, 140, 150, 160))}
 
 
 class RigaPreventivo(BaseModel):
@@ -188,9 +195,26 @@ class Biglietteria:
             out.append(Sezione(sezione=r["nome"], capacita=cap, occupati=occ, liberi=None if cap is None else round(max(0, cap - occ), 1)))
         return out
 
+    def risolvi_codice(self, riga: RigaRichiesta) -> RigaRichiesta:
+        """AUTO/CAMPER/COMMERCIALE + lunghezza → codice del listino (la classe più piccola che contiene il veicolo)."""
+        famiglia = FAMIGLIE_VEICOLO.get(riga.codice_biglietto.upper())
+        if famiglia is None:
+            return riga
+        if riga.lunghezza_m is None:
+            raise ErroreDominio(f"Per {riga.codice_biglietto.upper()} indicare la lunghezza del veicolo (lunghezza_m)")
+        segnaposto = ",".join("?" * len(famiglia))
+        classi = self.db.execute(f"SELECT codice, lunghezza_max FROM biglietti WHERE codice IN ({segnaposto}) ORDER BY lunghezza_max",
+                                 famiglia).fetchall()
+        for c in classi:
+            if riga.lunghezza_m <= c["lunghezza_max"] + 1e-9:
+                return RigaRichiesta(codice_biglietto=c["codice"], quantita=riga.quantita, lunghezza_m=riga.lunghezza_m)
+        raise ErroreDominio(f"Nessuna classe {riga.codice_biglietto.upper()} per un veicolo di {riga.lunghezza_m} m "
+                            f"(massimo {classi[-1]['lunghezza_max']} m)")
+
     def preventivo(self, id_corsa: int, righe: list[RigaRichiesta], tariffa: str = "ORD") -> Preventivo:
         if not righe:
             raise ErroreDominio("Indicare almeno un biglietto")
+        righe = [self.risolvi_codice(r) for r in righe]
         c = self._corsa(id_corsa)
         out, totale = [], 0.0
         for riga in righe:
@@ -271,6 +295,7 @@ class Biglietteria:
             raise ErroreDominio(f"La corsa {id_corsa} non è prenotabile (sospesa o chiusa)")
         if not self.db.execute("SELECT 1 FROM clienti WHERE id_cliente = ? AND deleted_at IS NULL", (id_cliente,)).fetchone():
             raise ErroreDominio(f"Cliente {id_cliente} inesistente")
+        righe = [self.risolvi_codice(r) for r in righe]
         prev = self.preventivo(id_corsa, righe, tariffa)
         sezione = self._sezioni_biglietto(c["id_configurazione"])
         occupato = self._occupazione(id_corsa, c["id_configurazione"])

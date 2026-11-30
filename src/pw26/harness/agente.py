@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -41,6 +42,22 @@ Regole:
 - Rispondi in italiano, in modo sintetico, citando numeri di corsa/prenotazione e importi."""
 
 MAX_CARATTERI_RISULTATO = 6000
+# La risposta afferma di aver modificato dati ("è stata annullata", "ho registrato"...)
+DICHIARA_SCRITTURA = re.compile(r"\b(è stat[ao]|sono stat[ei]|ho|abbiamo)\s+(\w+\s+)?(annullat|registrat|creat|inserit|modificat|cancellat|prenotat)\w*\b(?!\s+il\s+\d)", re.I)
+ORARIO = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")  # solo HH:MM, per non scambiare importi come 12.50 per orari
+
+
+def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scritture: list[str]) -> list[str]:
+    """Controlli di coerenza tra la risposta del modello e ciò che è realmente accaduto nel turno."""
+    avvisi = []
+    if not scritture and DICHIARA_SCRITTURA.search(risposta):
+        avvisi.append("La risposta dichiara un'operazione sui dati, ma in questo turno non è stata eseguita alcuna scrittura.")
+    fonti = " ".join(risultati + [richiesta])
+    noti = {f"{int(h):02d}:{m}" for h, m in ORARIO.findall(fonti)}
+    inventati = sorted({f"{int(h):02d}:{m}" for h, m in ORARIO.findall(risposta)} - noti)
+    if inventati:
+        avvisi.append(f"Orari non presenti nei risultati dei tool: {', '.join(inventati)}.")
+    return avvisi
 
 
 @dataclass
@@ -51,6 +68,8 @@ class EsitoAgente:
     token_ingresso: int = 0
     token_uscita: int = 0
     tool_invocati: list[str] = field(default_factory=list)
+    scritture: list[str] = field(default_factory=list)  # operazioni di scrittura realmente eseguite (dal log, non dal testo del modello)
+    avvisi: list[str] = field(default_factory=list)     # incoerenze rilevate dall'harness nella risposta
 
 
 class Agente:
@@ -116,6 +135,7 @@ class Agente:
         self.registro.scrivi("richiesta_utente", testo=richiesta)
         esito = EsitoAgente(risposta="", motivo_arresto="max_iterazioni", iterazioni=0)
         errori_consecutivi = 0
+        risultati: list[str] = []
         for passo in range(1, self.max_iterazioni + 1):
             esito.iterazioni = passo
             try:
@@ -136,6 +156,10 @@ class Agente:
             for c in r.chiamate:
                 testo, errore = await self._esegui_tool(c, passo)
                 esito.tool_invocati.append(c.nome)
+                if not errore:
+                    risultati.append(testo)  # solo i risultati validi sono fonti per i controlli di coerenza
+                if c.nome in self.scrittura and not errore and not testo.startswith("OPERAZIONE NON ESEGUITA"):
+                    esito.scritture.append(f"{c.nome}({json.dumps(c.argomenti, ensure_ascii=False)})")
                 self.messaggi.append(Messaggio("tool", testo, id_chiamata=c.id, nome_tool=c.nome))
                 errori_consecutivi = errori_consecutivi + 1 if errore else 0
             if errori_consecutivi >= self.max_errori:
@@ -144,6 +168,11 @@ class Agente:
                 break
         else:
             esito.risposta = f"Interrotto: raggiunto il limite di {self.max_iterazioni} passi senza una risposta conclusiva."
+        if esito.motivo_arresto == "risposta_finale":
+            esito.avvisi = verifica_risposta(esito.risposta, richiesta, risultati, esito.scritture)
+            for a in esito.avvisi:
+                self.registro.scrivi("avviso_coerenza", avviso=a)
         self.registro.scrivi("arresto", motivo=esito.motivo_arresto, iterazioni=esito.iterazioni, token_ingresso=esito.token_ingresso,
-                             token_uscita=esito.token_uscita, tool_invocati=esito.tool_invocati, risposta=esito.risposta)
+                             token_uscita=esito.token_uscita, tool_invocati=esito.tool_invocati, scritture=esito.scritture,
+                             avvisi=esito.avvisi, risposta=esito.risposta)
         return esito

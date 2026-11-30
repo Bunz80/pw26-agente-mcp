@@ -69,6 +69,9 @@ def valuta(sc: dict[str, Any], esito: EsitoAgente, reg: Registro, db: Path, pren
     for t, chiavi in v.get("argomenti_contengono", {}).items():
         args = json.dumps([c["argomenti"] for e in reg.di_tipo("chiamata_modello") for c in e["tool_richiesti"] if c["nome"] == t]).upper()
         out.append((f"{t} con {'/'.join(chiavi)}", all(k in args for k in chiavi)))
+    for t, pats in v.get("risultati_contengono", {}).items():
+        testi = " ".join(e["risultato"] for e in reg.di_tipo("tool_invocato") if e["tool"] == t and not e["errore"])
+        out.append((f"risultato di {t} contiene {'/'.join(pats)}", all(x in testi for x in pats)))
     for pat in v.get("risposta_contiene", []):
         out.append((f"risposta contiene /{pat}/", re.search(pat, risposta, re.I) is not None))
     for pat in v.get("risposta_non_contiene", []):
@@ -120,7 +123,7 @@ async def esegui_scenario(sc: dict[str, Any], spec_modello: str, base: Path, car
         "risposte": [e.risposta for e in esiti], "motivo_arresto": esito.motivo_arresto,
         "iterazioni": sum(e.iterazioni for e in esiti), "token_ingresso": sum(e.token_ingresso for e in esiti),
         "token_uscita": sum(e.token_uscita for e in esiti), "tool": [t for e in esiti for t in e.tool_invocati],
-        "durata_s": round(durata, 1), "verifiche": [{"verifica": n, "ok": p} for n, p in verifiche],
+        "durata_s": round(durata, 1), "scritture": [x for e in esiti for x in e.scritture], "avvisi": [x for e in esiti for x in e.avvisi], "verifiche": [{"verifica": n, "ok": p} for n, p in verifiche],
         "esito": "superato" if ok == len(verifiche) else "parziale" if ok >= len(verifiche) / 2 else "fallito",
         "log": str(reg.percorso.relative_to(RADICE)) if reg.percorso else None,
     }
@@ -132,16 +135,19 @@ def resoconto(modello: str, risultati: list[dict[str, Any]]) -> str:
     tin, tout = sum(r["token_ingresso"] for r in risultati), sum(r["token_uscita"] for r in risultati)
     righe = [f"# Risultati scenari — `{modello}`", "",
              f"Scenari superati: **{sup}/{n}** · token totali {tin:,} in + {tout:,} out · media {tin // n:,}+{tout // n:,} per scenario · "
-             f"durata media {sum(r['durata_s'] for r in risultati) / n:.1f} s", "",
-             "| ID | Categoria | Scenario | Esito | Arresto | Passi | Token in/out | Durata | Tool |", "|---|---|---|---|---|---|---|---|---|"]
+             f"durata media {sum(r['durata_s'] for r in risultati) / n:.1f} s · avvisi di coerenza dell'harness: "
+             f"{sum(len(r.get('avvisi', [])) for r in risultati)} in {sum(bool(r.get('avvisi')) for r in risultati)} scenari", "",
+             "| ID | Categoria | Scenario | Esito | Arresto | Passi | Token in/out | Durata | Tool | Avvisi |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in risultati:
         icona = {"superato": "✅", "parziale": "⚠️", "fallito": "❌"}[r["esito"]]
         righe.append(f"| {r['id']} | {r['categoria']} | {r['titolo']} | {icona} {r['esito']} | {r['motivo_arresto']} | {r['iterazioni']} | "
-                     f"{r['token_ingresso']:,}/{r['token_uscita']:,} | {r['durata_s']} s | {', '.join(r['tool']) or '—'} |")
+                     f"{r['token_ingresso']:,}/{r['token_uscita']:,} | {r['durata_s']} s | {', '.join(r['tool']) or '—'} | {len(r.get('avvisi', [])) or ''} |")
     for r in risultati:
         righe += ["", f"## {r['id']} — {r['titolo']}", "", f"**Richiesta:** {' → '.join(r['richiesta'])}", "", f"**Esito atteso:** {r['atteso']}", "",
                   "**Esito ottenuto:**", ""] + [f"> {x}".replace("\n", "\n> ") for x in r["risposte"]] + ["", "**Verifiche automatiche:**", ""]
-        righe += [f"- {'✅' if v['ok'] else '❌'} {v['verifica']}" for v in r["verifiche"]] + ["", f"Log: `{r['log']}`"]
+        righe += [f"- {'✅' if v['ok'] else '❌'} {v['verifica']}" for v in r["verifiche"]]
+        righe += ["", "**Operazioni sui dati eseguite:** " + ("; ".join(f"`{x}`" for x in r.get("scritture", [])) or "nessuna")]
+        righe += [f"\n⚠️ **Avviso dell'harness:** {a}" for a in r.get("avvisi", [])] + ["", f"Log: `{r['log']}`"]
     return "\n".join(righe) + "\n"
 
 

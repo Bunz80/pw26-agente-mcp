@@ -43,7 +43,11 @@ async def sessione(args: argparse.Namespace) -> None:
             if not testo or testo.lower() in ("esci", "exit", "quit"):
                 break
             esito = await agente.esegui(testo)
-            print(f"\n{esito.risposta}\n[{esito.motivo_arresto} · {esito.iterazioni} passi · token {esito.token_ingresso}+{esito.token_uscita} · tool: {', '.join(esito.tool_invocati) or '-'}]")
+            print(f"\n{esito.risposta}")
+            for a in esito.avvisi:
+                print(f"\n⚠  VERIFICA: {a}")
+            print("\nOperazioni sui dati eseguite: " + ("; ".join(esito.scritture) if esito.scritture else "nessuna"))
+            print(f"[{esito.motivo_arresto} · {esito.iterazioni} passi · token {esito.token_ingresso}+{esito.token_uscita} · tool: {', '.join(esito.tool_invocati) or '-'}]")
 
 
 def main() -> None:
