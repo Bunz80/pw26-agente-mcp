@@ -29,7 +29,7 @@ locale tramite Ollama, servizio compatibile con l'API OpenAI, modello simulato p
 del polimorfismo e del principio di sostituzione. Le eccezioni sono usate come canale di comunicazione tra i livelli:
 un errore di business (`ErroreDominio`) viene trasformato in un errore di tool comprensibile al modello.
 
-**Basi di dati** ⟦verificare il nome esatto dell'insegnamento⟧. Lo schema relazionale di 30 tabelle, il modello ER, le
+**Basi di dati.** Lo schema relazionale di 30 tabelle, il modello ER, le
 query con join su più livelli (corsa → configurazione della nave → sezioni → biglietti ammessi) e l'uso delle
 transazioni per scrivere in modo atomico testata e righe di una prenotazione. La cancellazione logica (`deleted_at`)
 anziché fisica è stata mantenuta perché tipica dei gestionali che devono conservare la storia delle operazioni.
@@ -54,7 +54,24 @@ parametri di ingresso e di uscita dei tool, il trasporto HTTP del server dimostr
 **Strategia, organizzazione e marketing.** L'analisi del processo aziendale, l'individuazione delle attività a basso
 valore aggiunto che l'agente può assorbire e la valutazione di costi e benefici per l'impresa nella parte finale.
 
-⟦Aggiungere eventuali altri insegnamenti utili, es. Statistica per la calibrazione dei dati sintetici.⟧
+**Calcolo delle probabilità e statistica.** La generazione dei dati sintetici: le transazioni sono estratte da
+distribuzioni calibrate su statistiche aggregate (stagionalità mensile, mix dei biglietti, quota di clienti aziendali) e
+i prezzi sono perturbati con un rumore uniforme del ±8%, così i dati restano plausibili senza riprodurre valori reali.
+La stessa materia spiega perché 14 scenari danno un'indicazione e non una misura: con un modello che varia per piccole
+modifiche del contesto servirebbero più ripetizioni.
+
+**Diritto per le aziende digitali.** Il vincolo di non usare dati personali reali (GDPR, principio di minimizzazione),
+la valutazione privacy necessaria per inviare dati dei clienti a un servizio cloud esterno e la sorveglianza umana
+richiesta per i sistemi di intelligenza artificiale dal Regolamento europeo (AI Act), che il progetto realizza con la
+conferma dell'operatore e il log delle azioni.
+
+**Algoritmi e strutture dati.** Il ciclo dell'agente come algoritmo con terminazione garantita (numero massimo di
+iterazioni, contatore degli errori consecutivi) e la scelta della classe del veicolo come ricerca della classe più
+piccola che contiene la lunghezza indicata, su intervalli ordinati del listino.
+
+**Corporate planning e valore d'impresa.** L'impostazione della stima dei costi di esercizio: costo marginale
+dell'esecuzione locale contro costo variabile del servizio cloud, confrontati con il costo del lavoro dell'operatore
+che l'agente può ridurre.
 
 ## Fasi di lavoro e relativi tempi di implementazione per la predisposizione dell'elaborato
 
