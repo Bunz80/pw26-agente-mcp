@@ -7,7 +7,7 @@ Struttura = template ufficiale Project Work (PW26_template.docx). Limite: 6.000�
 # Frontespizio
 
 - **Nome e Cognome:** Salvatore Pisani
-- **Numero di matricola:** ⟦verificare⟧
+- **Numero di matricola:** 0312400887
 - **Tema n.:** 1
 - **Titolo del tema:** La digitalizzazione dell'impresa
 - **Traccia del PW n.:** 26
