@@ -20,6 +20,8 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
+LARGHEZZA_TABELLE_CM = 16.0
+
 QUI = Path(__file__).resolve().parent
 FONT = "Times New Roman"
 MONO = "Courier New"
@@ -167,6 +169,18 @@ def scrivi(contenitore, righe: list[str], larghezza_cm: float) -> None:
         elif tipo == "tabella":
             t = contenitore.add_table(rows=len(dati), cols=len(dati[0]))
             t.alignment = WD_TABLE_ALIGNMENT.CENTER
+            t.autofit = False
+            larghezza_colonna = Cm(LARGHEZZA_TABELLE_CM / len(dati[0]))
+            for colonna in t.columns:
+                colonna.width = larghezza_colonna
+                for cella in colonna.cells:
+                    cella.width = larghezza_colonna
+            tblPr = t._tbl.tblPr
+            for vecchio in tblPr.findall(qn("w:tblW")):
+                tblPr.remove(vecchio)
+            tblW = OxmlElement("w:tblW")
+            tblW.set(qn("w:w"), str(round(LARGHEZZA_TABELLE_CM * 567))), tblW.set(qn("w:type"), "dxa")
+            tblPr.append(tblW)
             bordi(t)
             for ri, riga in enumerate(dati):
                 for ci, valore in enumerate(riga[:len(dati[0])]):
