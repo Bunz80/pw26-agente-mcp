@@ -9,7 +9,7 @@ dell'elaborato.
 
 | Attività | Ruolo dell'assistente | Ruolo dello studente |
 |---|---|---|
-| Scelta di processo, perimetro e architettura | Proposte e analisi critica delle alternative | Decisione, vincoli (struttura identica al gestionale reale, dati sintetici, modello locale, server dimostrativo) |
+| Scelta di processo, perimetro e architettura | Proposte e analisi critica delle alternative | Decisione, vincoli (struttura derivata da un gestionale reale, dati sintetici, modello locale, server dimostrativo) |
 | Schema e dati sintetici | Traduzione dello schema in SQLite, generatore con Faker | Requisiti, verifica della plausibilità dei dati rispetto al dominio |
 | Server MCP, harness, scenari | Prima stesura del codice e dei test | Revisione, esecuzione, verifica dei risultati, richiesta di correzioni |
 | Diagnosi dei problemi | Analisi dei log e proposte di correzione | Validazione delle correzioni sui log e sui test |
@@ -19,9 +19,9 @@ Il ciclo agentico non usa framework che forniscano il ciclo già pronto: è scri
 ## Scrittura dell'elaborato
 
 L'assistente ha preparato una bozza strutturata secondo il template ufficiale (`docs/relazione/relazione.md`), basata
-sul codice, sui log e sui risultati reali degli scenari. Lo studente ha scritto le parti sul contesto aziendale e sul
-percorso di studio, ha rivisto e riscritto il testo e ha verificato ogni dato numerico. ⟦Completare con le parti
-effettivamente riscritte.⟧
+sul codice, sui log e sui risultati reali degli scenari. Lo studente ha fornito le informazioni sul contesto aziendale,
+sui canali di vendita, sui volumi e sui tempi del back-office e sul percorso di studio, ha rivisto e rielaborato il
+testo e ha verificato ogni dato numerico.
 
 ## Verifiche
 

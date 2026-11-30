@@ -99,7 +99,7 @@ JSONL per scenario in `logs/scenari/`.
 
 | Tipo | Origine |
 |---|---|
-| Struttura (30 tabelle) | Identica al nucleo della biglietteria reale di riferimento (`src/pw26/backend/schema.sql`) |
+| Struttura (30 tabelle) | Derivata dal nucleo di un gestionale di biglietteria reale (`src/pw26/backend/schema.sql`) |
 | Riferimento: porti, navi, tratte, orari 2026, configurazioni, listini | `data/riferimento/*.csv` |
 | Prezzi | Medie aggregate perturbate ±8% e arrotondate (`data/calibrazione.json`) |
 | Clienti, targhe, prenotazioni, biglietti, pagamenti | **Generati** con Faker, calibrati solo su quote percentuali aggregate |

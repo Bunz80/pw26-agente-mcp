@@ -1,6 +1,5 @@
 <!--
 BOZZA v0.1 (28/11/2026) — testo base preparato con l'assistente AI, da rivedere e riscrivere con parole proprie.
-Le parti tra ⟦ ⟧ richiedono informazioni che solo lo studente può fornire o verificare.
 Struttura = template ufficiale Project Work (PW26_template.docx). Limite: 6.000–10.000 parole, consegna in PDF.
 -->
 
@@ -77,18 +76,18 @@ che l'agente può ridurre.
 
 Il lavoro è stato organizzato in milestone, ognuna chiusa da un artefatto verificabile (test che passano o documento
 prodotto) e registrata nella cronologia del repository Git. I tempi indicati sono quelli effettivi ricavati dai commit
-per la parte di sviluppo e stimati per la parte di analisi e scrittura. ⟦Rivedere e correggere i tempi.⟧
+per la parte di sviluppo e stimati per la parte di analisi e scrittura.
 
 | Fase | Attività | Periodo | Impegno |
 |---|---|---|---|
-| 1. Analisi | Scelta della traccia, del processo e del perimetro; studio di MCP e dei pattern agentici | 23–27/11/2026 | ⟦~10 h⟧ |
-| 2. Base dati (M0–M1) | Struttura del progetto, schema ER, dati di riferimento, generatore di dati sintetici | 27/11/2026 | ⟦~4 h⟧ |
-| 3. Server MCP (M2) | Logica di dominio, 7 tool, documentazione generata, test | 27/11/2026 | ⟦~3 h⟧ |
-| 4. Harness (M3–M5) | Astrazione del modello, ciclo agentico, conferma umana, log, interfaccia a riga di comando | 27/11/2026 | ⟦~3 h⟧ |
-| 5. Scenari (M6) | Definizione dei 14 scenari, runner con verifiche automatiche, esecuzione, correzioni | 27–28/11/2026 | ⟦~6 h⟧ |
-| 6. Diagrammi (M7) | Casi d'uso, classi, sequenza, ER | 27/11/2026 | ⟦~2 h⟧ |
-| 7. Rapporto (M8) | Stesura, revisione, screenshot ed estratti di log | ⟦dicembre 2026 – gennaio 2027⟧ | ⟦~25 h⟧ |
-| 8. Consegna (M9) | Impaginazione nel template, PDF, caricamento per la pre-valutazione | ⟦entro 16/01/2027⟧ | ⟦~3 h⟧ |
+| 1. Analisi | Scelta della traccia, del processo e del perimetro; studio di MCP e dei pattern agentici | 23–27/11/2026 | ~10 h |
+| 2. Base dati (M0–M1) | Struttura del progetto, schema ER, dati di riferimento, generatore di dati sintetici | 27/11/2026 | ~4 h |
+| 3. Server MCP (M2) | Logica di dominio, 7 tool, documentazione generata, test | 27/11/2026 | ~3 h |
+| 4. Harness (M3–M5) | Astrazione del modello, ciclo agentico, conferma umana, log, interfaccia a riga di comando | 27/11/2026 | ~3 h |
+| 5. Scenari (M6) | Definizione dei 14 scenari, runner con verifiche automatiche, esecuzione, correzioni | 27–28/11/2026 | ~6 h |
+| 6. Diagrammi (M7) | Casi d'uso, classi, sequenza, ER | 27/11/2026 | ~2 h |
+| 7. Rapporto (M8) | Stesura, revisione, screenshot ed estratti di log | dicembre 2026 – gennaio 2027 | ~25 h |
+| 8. Consegna (M9) | Impaginazione nel template, PDF, caricamento per la pre-valutazione | entro 16/01/2027 | ~3 h |
 
 La rapidità della fase di sviluppo si spiega con due fattori: la conoscenza pregressa del dominio (lo studente lavora nel
 settore) e l'uso di un assistente AI per la programmazione, dichiarato nella sezione sugli strumenti.
@@ -146,8 +145,8 @@ delle applicazioni basate su LLM (in particolare l'agenzia eccessiva) e, per il 
 Sono stati esclusi di proposito i framework agentici (LangChain, LangGraph, CrewAI, AutoGen), come richiesto dalla
 traccia: il ciclo è scritto a mano in circa 150 righe, così ogni comportamento è visibile e verificabile.
 
-**Dati.** La base dati riproduce la struttura del gestionale di biglietteria di un operatore marittimo reale (stesse
-tabelle e colonne). ⟦Verificare e dichiarare l'autorizzazione aziendale.⟧ Porti, tratte, orari, configurazioni delle
+**Dati.** La struttura della base dati è derivata da quella di un gestionale di biglietteria marittima reale, ridotta al
+nucleo di 30 tabelle necessario al processo; non contiene alcun dato aziendale. Porti, tratte, orari, configurazioni delle
 navi e listini sono stati ricavati da dati di natura pubblica (orari e tariffe pubblicati), con i nomi delle navi
 sostituiti da nomi di fantasia e i prezzi perturbati in modo casuale (±8%). Tutte le transazioni (clienti,
 prenotazioni, pagamenti, emissioni) sono generate da zero con Faker, calibrate solo su statistiche aggregate
@@ -159,7 +158,10 @@ orchestrazione); il principio *human-in-the-loop* per le azioni con effetti sui 
 **Assistenti AI.** Per la programmazione e per la prima stesura di questo rapporto è stato usato un assistente AI di
 programmazione (Claude Code, Anthropic). L'assistente ha prodotto bozze di codice e di testo; lo studente ha definito
 requisiti e perimetro, verificato ogni parte con test ed esecuzioni reali, corretto gli errori e riscritto il testo.
-⟦Descrivere con parole proprie come è stato usato e quali parti sono state riscritte.⟧ Il dettaglio è in
+In particolare lo studente ha rivisto e rielaborato le bozze proposte dall'assistente, confrontandole con i test, con i
+log delle esecuzioni e con la conoscenza diretta del processo reale; ha fornito le informazioni sul contesto aziendale,
+sui canali di vendita e sui volumi del back-office, e ha deciso quali correzioni applicare dopo ogni esecuzione. Il
+dettaglio è in
 `docs/uso-ai.md` nel repository.
 
 ---
@@ -213,11 +215,20 @@ l'affidabilità, ed è la tesi che i risultati di questo lavoro confermano.
 
 ### Contesto applicativo
 
-⟦DA COMPLETARE DALLO STUDENTE (10–15 righe): descrivere con parole proprie l'organizzazione di riferimento senza
-nominarla: tipo di impresa, linee servite, stagionalità, clienti (privati, agenzie, aziende di trasporto), canali di
-vendita, ruolo dello studente. Poi il processo reale: chi riceve le richieste (telefono, email, portale), quali
-controlli fa l'operatore (orari, posti, prezzi, cliente), quanti passaggi tra schermate, dove si perde tempo e dove
-nascono gli errori.⟧
+L'organizzazione di riferimento è una compagnia di navigazione di medie dimensioni che opera collegamenti di linea tra
+la terraferma e le isole, con passeggeri, auto e mezzi commerciali e una forte stagionalità estiva; lo studente lavora
+nell'area dei sistemi informativi dell'azienda. Le prenotazioni arrivano da quattro canali: le agenzie, che prenotano
+online tramite il portale dedicato o con accesso diretto alle API; il sito web aziendale; l'applicazione per i clienti
+distribuita sugli store; il call center. Nei mesi di punta il sistema registra diverse centinaia di prenotazioni al
+giorno, di cui più della metà dalle agenzie. Il call center è il back-office del processo: riceve richieste per
+telefono e per posta elettronica da privati, agenzie e autotrasportatori e le traduce in prenotazioni sul gestionale.
+Per ogni richiesta l'operatore deve trovare la corsa, verificare i posti nella sezione giusta della nave (passeggeri,
+garage auto, garage per mezzi commerciali), scegliere il biglietto corretto, che dipende dal listino della corsa, dalla
+configurazione della nave e dalla lunghezza del veicolo, applicare la tariffa del cliente e registrare la prenotazione,
+passando per più schermate. Il tempo si perde nelle richieste in forma libera, incomplete o ripetitive (orari, cambi di
+data, disponibilità per i mezzi pesanti), che richiedono consultazioni concatenate; gli errori nascono nella
+codifica: classe del veicolo sbagliata, tariffa non applicabile, cliente intestatario errato. Nei periodi di punta il
+carico cresce mentre il personale resta lo stesso.
 
 Per il progetto l'impresa è rappresentata da una compagnia simulata, *Golfo Linee Marittime*, che collega Napoli e
 Pozzuoli con Ischia, Casamicciola e Procida, con 14 navi e circa 14.000 corse nel 2026. Il processo scelto è il
@@ -260,8 +271,7 @@ qualsiasi altro client MCP.
 
 ### Base dati
 
-Lo schema riproduce 30 tabelle del gestionale reale con gli stessi nomi di tabelle e colonne, tradotte da MariaDB a
-SQLite. Come nell'originale non ci sono chiavi esterne dichiarate: le relazioni sono garantite dall'applicazione. La
+Lo schema è derivato dal nucleo di un gestionale di biglietteria reale (30 tabelle), tradotto da MariaDB a SQLite. Come nell'originale non ci sono chiavi esterne dichiarate: le relazioni sono garantite dall'applicazione. La
 Figura 4 mostra il sottoinsieme usato dai tool. Due scelte del modello originale sono state conservate perché
 significative. La prima è la storicizzazione dei prezzi: una riga di prenotazione non punta al listino ma alla versione
 di prezzo applicata (`listini_dettaglio_log`), così un aumento di listino non modifica le vendite già registrate. La
@@ -567,8 +577,10 @@ forma libera.
 **Vantaggi attesi.**
 
 - *Tempo per pratica*: l'agente esegue in pochi secondi la catena di consultazioni che l'operatore fa a mano.
-  ⟦Stimare con dati propri: tempo medio attuale per una prenotazione telefonica complessa e numero di prenotazioni
-  gestite in back-office al giorno.⟧
+  Oggi una prenotazione telefonica con veicoli richiede all'operatore dai 4 ai 6 minuti e, nei mesi estivi, il call
+  center ne registra nell'ordine di un centinaio al giorno: circa 8 ore di lavoro al giorno, l'equivalente di un
+  operatore a tempo pieno. Anche una riduzione parziale dei tempi di consultazione libera una quota significativa di
+  questo tempo, a parità di personale, proprio nei periodi di maggior carico.
 - *Meno errori di codifica* (codice del veicolo sbagliato, tariffa non applicabile): le regole stanno nel dominio e il
   server le ricontrolla, qualunque cosa proponga il modello.
 - *Accesso standardizzato*: un'unica interfaccia MCP verso il gestionale, riusabile da strumenti diversi.
@@ -677,8 +689,11 @@ media 5.392 token in ingresso e 183 in uscita, con un massimo di 9.521 in S03.
 
 - *Esecuzione locale.* Il costo marginale è nullo: restano energia e ammortamento dell'hardware. Sul portatile di
   sviluppo un modello da 1,7B risponde in circa 3 secondi per scenario, ma un modello da 4–8B richiede memoria libera
-  che un portatile d'ufficio non garantisce. Per l'uso aziendale serve una macchina dedicata. ⟦Stimare il costo della VM
-  interna: core, RAM, quota di ammortamento.⟧
+  che un portatile d'ufficio non garantisce. Per l'uso aziendale serve una macchina dedicata. Ipotizzando una macchina virtuale con 16 core e 64 GB di RAM su
+  un host di virtualizzazione già esistente, il costo è la quota di ammortamento dell'hardware e dell'energia
+  corrispondente, stimabile nell'ordine di 500–1.000 € l'anno; senza GPU un modello a esperti come Qwen3-30B-A3B,
+  che attiva circa 3 miliardi di parametri per token, è eseguibile su CPU con velocità adeguate a un uso interattivo
+  di un piccolo gruppo di operatori, da verificare in un periodo di prova.
 - *Servizio cloud a consumo.* Il costo è proporzionale ai token. Con N richieste al giorno e prezzi p_in e p_out per
   milione di token, il costo giornaliero è circa N × (T_in × p_in + T_out × p_out) / 10⁶. La tabella applica i listini
   pubblicati (rilevati il 30/11/2026, in dollari USA) a 500 richieste al giorno in due ipotesi:
@@ -694,8 +709,8 @@ media 5.392 token in ingresso e 183 in uscita, con un massimo di 9.521 in S03.
 
   Anche nell'ipotesi più costosa la spesa resta di poche decine di euro al mese. I piani gratuiti coprono la
   sperimentazione ma non la produzione, e inviare dati dei clienti a un servizio esterno richiede una valutazione
-  privacy (trasferimento dei dati, nomina del responsabile del trattamento). ⟦Verificare i prezzi sulle pagine
-  ufficiali prima della consegna.⟧
+  privacy (trasferimento dei dati, nomina del responsabile del trattamento). I prezzi sono stati verificati sulle
+  pagine ufficiali dei fornitori il 30/11/2026.
 
 Il costo in token è quindi contenuto rispetto al costo del lavoro dell'operatore. I costi veri sono l'infrastruttura
 per il modello locale e il tempo di supervisione: la conferma umana resta necessaria.
@@ -755,4 +770,4 @@ Siti consultati l'ultima volta il 30/11/2026.
 
 - **A.** Documentazione completa dei tool (`docs/tool.md`).
 - **B.** Resoconto completo degli scenari (`docs/risultati/ollama_qwen3_1.7b.md`).
-- **C.** Repository del codice: ⟦URL del repository o archivio consegnato⟧, con README per installazione ed esecuzione.
+- **C.** Repository del codice: https://github.com/Bunz80/pw26-agente-mcp, con README per installazione ed esecuzione.

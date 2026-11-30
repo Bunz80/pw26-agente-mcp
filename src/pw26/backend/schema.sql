@@ -1,5 +1,4 @@
--- Schema generato dalla struttura della biglietteria reale di riferimento (30 tabelle del nucleo).
--- Nomi di tabelle e colonne identici all'originale MariaDB; tipi tradotti per SQLite.
+-- Schema derivato dal nucleo di un gestionale di biglietteria (30 tabelle); tipi tradotti per SQLite.
 -- Nessun dato reale: le righe transazionali sono sintetiche (vedi genera.py).
 
 CREATE TABLE biglietti (

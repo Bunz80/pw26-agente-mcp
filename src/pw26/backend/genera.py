@@ -1,6 +1,6 @@
 """Costruisce la base dati SQLite di "Golfo Linee Marittime".
 
-Struttura identica al nucleo della biglietteria reale di riferimento (vedi schema.sql).
+Struttura derivata dal nucleo di un gestionale di biglietteria reale (vedi schema.sql).
 - Dati di riferimento (porti, navi, tratte, orari 2026, configurazioni, listini):
   caricati da data/riferimento/*.csv.
 - Dati transazionali (clienti, targhe, prenotazioni, biglietti, pagamenti):
