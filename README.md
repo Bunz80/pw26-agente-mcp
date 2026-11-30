@@ -89,10 +89,11 @@ Ogni scenario parte da una copia pulita della base dati; le verifiche automatich
 stato del DB. Risultati in `docs/risultati/` (esecuzione iniziale `*_prima.*` ed esecuzione dopo le correzioni), log
 JSONL per scenario in `logs/scenari/`.
 
-| Esecuzione (qwen3:1.7b) | Superati | Parziali | Falliti |
+| Esecuzione | Superati | Parziali | Falliti |
 |---|---|---|---|
-| Iniziale | 8 | 5 | 1 |
-| Dopo le correzioni | 9 | 4 | 1 |
+| qwen3:1.7b, iniziale | 8 | 5 | 1 |
+| qwen3:1.7b, dopo le correzioni | 9 | 4 | 1 |
+| qwen3:4b-instruct, controlli estesi | 11 | 2 | 1 |
 
 ### Dati
 

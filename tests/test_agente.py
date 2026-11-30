@@ -125,7 +125,7 @@ def test_verifica_risposta_scrittura_dichiarata_e_orari_inventati():
     # S07: dichiara l'annullamento senza aver scritto nulla
     assert verifica_risposta("La prenotazione P260000002 è stata annullata.", "annulla", [], [])
     # stessa frase ma con la scrittura davvero eseguita: nessun avviso
-    assert verifica_risposta("La prenotazione P260000002 è stata annullata.", "annulla", ["{}"], ["annulla_prenotazione({})"]) == []
+    assert verifica_risposta("La prenotazione P260000002 è stata annullata.", "annulla P260000002", ["{}"], ["annulla_prenotazione({})"]) == []
     # una data di creazione non è un'azione
     assert verifica_risposta("La prenotazione è stata creata il 2026-11-07.", "dettagli", ["2026-11-07 19:01:00"], []) == []
     # S12: orari che non compaiono nei risultati dei tool
@@ -133,3 +133,19 @@ def test_verifica_risposta_scrittura_dichiarata_e_orari_inventati():
     assert avvisi == ["Orari non presenti nei risultati dei tool: 08:00, 09:00."]
     # orari presenti nei risultati: nessun avviso
     assert verifica_risposta("Prima corsa alle 6:25", "x", ['{"ora": "06:25"}'], []) == []
+
+
+def test_verifica_risposta_prenotazione_dichiarata_senza_scrittura():
+    from pw26.harness.agente import verifica_risposta
+    # S04 con qwen3:4b-instruct: dichiara la registrazione senza aver chiamato crea_prenotazione
+    avvisi = verifica_risposta("Prenotazione registrata per il cliente Leone e figli: totale 24,00 €.", "registra", ["{}"], [])
+    assert avvisi == ["La risposta dichiara un'operazione sui dati, ma in questo turno non è stata eseguita alcuna scrittura."]
+    # S05: numero di prenotazione inventato (l'esempio della descrizione del tool)
+    avvisi = verifica_risposta("Numero prenotazione: P260000123", "registra", ["{}"], [])
+    assert avvisi == ["Numeri di prenotazione non presenti nei risultati dei tool: P260000123."]
+    # numero restituito davvero dal tool e scrittura eseguita: nessun avviso
+    assert verifica_risposta(
+        "Prenotazione P260006001 registrata.", "registra", ['{"numero": "P260006001"}'], ["crea_prenotazione({})"]
+    ) == []
+    # consultazione: numero presente nella richiesta, nessuna azione dichiarata
+    assert verifica_risposta("La prenotazione P260000002 risulta confermata.", "dettagli di P260000002", ["{}"], []) == []

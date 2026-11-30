@@ -36,7 +36,7 @@ anziché fisica è stata mantenuta perché tipica dei gestionali che devono cons
 
 **Ingegneria del software.** I diagrammi UML (casi d'uso, classi, sequenza), la separazione in livelli con dipendenze
 in un solo verso (dominio ← server MCP ← harness), la pianificazione a milestone verificabili e soprattutto il testing:
-37 test automatici con `pytest` e una batteria di 14 scenari di accettazione con verifiche automatiche sull'esito.
+38 test automatici con `pytest` e una batteria di 14 scenari di accettazione con verifiche automatiche sull'esito.
 
 **Programmazione distribuita e cloud computing.** Il Model Context Protocol è un protocollo client-server basato su
 JSON-RPC: il server può girare come processo locale (trasporto *stdio*) o come servizio di rete (HTTP). Il confronto tra
@@ -435,9 +435,10 @@ Il runner esegue ogni scenario su una copia pulita della base dati, così le scr
 gli altri, e genera un resoconto con esito, token, durata e tool usati. Una verifica trasversale controlla che il
 ragionamento del modello non sia finito nella risposta.
 
-La batteria completa è stata eseguita con **Qwen3 da 1,7 miliardi di parametri** in locale (Ollama, Apple M3, 16 GB).
-Una prima esecuzione parziale con **Qwen3 da 8 miliardi** (scenari S01–S10) ha fornito il confronto qualitativo; la
-batteria completa con quel modello e con un servizio cloud è indicata tra gli sviluppi.
+La batteria completa è stata eseguita in locale (Ollama, Apple M3, 16 GB) con due modelli: **Qwen3 da 1,7 miliardi di
+parametri** e **Qwen3 da 4 miliardi nella variante senza ragionamento** (`qwen3:4b-instruct`). Una prima esecuzione
+parziale con **Qwen3 da 8 miliardi** ha fornito un confronto qualitativo; la batteria completa con quel modello, che
+sulla macchina di sviluppo satura la memoria, e con un servizio cloud è indicata tra gli sviluppi.
 
 | ID | Tipo | Richiesta (sintesi) | Esito atteso | Esito ottenuto (1,7B) | |
 |---|---|---|---|---|---|
@@ -458,6 +459,20 @@ batteria completa con quel modello e con un servizio cloud è indicata tra gli s
 
 Totale con il modello da 1,7B: **8 superati, 5 parziali, 1 fallito** su 14; in media 2.783 token in ingresso e 119 in
 uscita e 3,1 secondi per scenario.
+
+Con il modello da 4B il risultato sale a **11 superati, 2 parziali, 1 fallito**, con in media 5.392 token in ingresso,
+183 in uscita e 12 secondi per scenario. Il modello cerca prima di agire: non usa più identificativi inventati (S02,
+S03, S12 e S14 ora seguono la catena corretta di tool) e S03 produce il preventivo atteso. Restano tre scenari non
+superati:
+
+- S02: trova la corsa e i posti corretti ma non cita l'orario delle 05:45 richiesto dalla verifica (errore minore);
+- S04 e S05: il modello cerca la corsa, verifica la disponibilità e calcola il preventivo, poi **dichiara
+  "Prenotazione registrata" senza aver mai invocato `crea_prenotazione`**; in S05 aggiunge un numero di prenotazione
+  inventato (P260000123, l'esempio riportato nella descrizione del tool). Poiché la scrittura non viene neppure
+  richiesta, la conferma umana non scatta: l'unica difesa è nell'harness, che mostra "Operazioni sui dati eseguite:
+  nessuna" e, dopo la correzione descritta nella valutazione, segnala l'incoerenza.
+
+Il resoconto completo è in `docs/risultati/ollama_qwen3_4b-instruct.md`.
 
 **Estratti dei log.** Nello scenario S05 il log mostra perché la conferma umana è indispensabile (estratto, campi
 abbreviati):
@@ -549,8 +564,11 @@ forma libera.
 
 L'esecuzione degli scenari ha fatto emergere sette tipi di errore. Sono riportati in ordine di gravità.
 
-1. **Azione dichiarata ma non eseguita** (S07, modello 1,7B). L'agente afferma di aver annullato una prenotazione senza
-   aver invocato il tool. È l'errore più pericoloso, perché l'operatore riceve una conferma falsa. Contromisure:
+1. **Azione dichiarata ma non eseguita** (S07 con il modello 1,7B; S04 e S05 con il 4B). L'agente afferma di aver
+   annullato o registrato una prenotazione senza aver invocato il tool, nel caso del 4B fornendo anche un numero di
+   prenotazione inventato. È l'errore più pericoloso, perché l'operatore riceve una conferma falsa, e non dipende
+   dalla dimensione del modello: il 4B, migliore in quasi tutti gli scenari, lo commette proprio sulla scrittura.
+   Contromisure:
    - l'harness ha nel log la prova che nessuna scrittura è avvenuta;
    - dopo la correzione descritta più avanti, l'interfaccia mostra sempre le operazioni realmente eseguite e un avviso
      quando la risposta dichiara un'azione che non è avvenuta.
@@ -581,8 +599,9 @@ server**, ma l'affidabilità del solo modello non è sufficiente per l'uso opera
 consultazione e di annullamento eseguiti (S01, S06, S07, S08, S10) hanno dato risposte corrette, e in S03 il modello ha seguito
 correttamente la catena cerca → disponibilità → preventivo; ha però classificato l'auto di 4,3 metri con il codice AA
 (fino a 4 m) anziché AB, producendo un preventivo formalmente valido ma sottostimato. Nella prima versione nessun
-controllo del server poteva intercettarlo, perché la lunghezza del veicolo non era tra i parametri del tool. La
-dimensione del modello conta, ma non sostituisce i controlli.
+controllo del server poteva intercettarlo, perché la lunghezza del veicolo non era tra i parametri del tool. Il modello
+da 4B elimina quasi del tutto i parametri inventati, ma dichiara prenotazioni mai registrate. La dimensione del modello
+conta, ma non sostituisce i controlli.
 
 ### Interventi correttivi e nuova verifica
 
@@ -594,16 +613,17 @@ deterministico.
    eseguite: nessuna"), così una conferma falsa come quella di S07 è smentita sotto gli occhi dell'operatore.
 2. **Controlli di coerenza sulla risposta.** Dopo la risposta finale la funzione `verifica_risposta` segnala due
    incoerenze:
-   - la risposta dichiara un'operazione ("è stata annullata", "ho registrato") ma nel turno non è avvenuta alcuna
-     scrittura;
-   - la risposta cita orari che non compaiono in alcun risultato valido dei tool né nella richiesta.
+   - la risposta dichiara un'operazione ("è stata annullata", "ho registrato", "Prenotazione registrata") ma nel turno
+     non è avvenuta alcuna scrittura;
+   - la risposta cita orari o numeri di prenotazione che non compaiono in alcun risultato dei tool né nella
+     richiesta.
 
    Gli avvisi sono mostrati all'operatore e registrati nel log (`avviso_coerenza`).
 3. **Codice del veicolo scelto dal dominio.** Il modello può indicare la famiglia (AUTO, CAMPER, COMMERCIALE) e la
    lunghezza; il dominio sceglie la classe più piccola che contiene il veicolo, usando le lunghezze del listino. Un'auto
    di 4,3 m diventa AB qualunque cosa proponga il modello; un veicolo fuori misura produce un errore esplicito.
 
-**Verifica.** Le tre modifiche hanno test automatici (37 in totale). I controlli di coerenza sono stati applicati alle
+**Verifica.** Le tre modifiche hanno test automatici (38 in totale). I controlli di coerenza sono stati applicati alle
 14 risposte reali della prima esecuzione, rilette dai log. Hanno segnalato esattamente i due errori noti, S07 (azione
 dichiarata ma non eseguita) e S12 (otto orari inventati), senza falsi allarmi negli altri 12 scenari, compreso S06,
 che cita date e orari di una prenotazione esistente.
@@ -622,13 +642,21 @@ miliardi di parametri cambia comportamento per variazioni minime del contesto. �
 garanzie al codice dell'harness e del server anziché al modello. Entrambe le esecuzioni sono nel repository
 (`docs/risultati/`).
 
+L'esecuzione con il modello da 4B ha messo alla prova i controlli su un errore nuovo. Nella prima versione il controllo
+riconosceva solo le frasi con verbo ausiliare ("è stata registrata") e non la forma nominale "Prenotazione registrata"
+usata dal 4B in S04 e S05, né i numeri di prenotazione inventati: i due casi sono passati senza avviso. Il controllo è
+stato esteso a entrambi, con un test che riproduce le due risposte reali, e la nuova esecuzione ha segnalato S04 e S05.
+Ha prodotto anche un falso allarme in S09, dove il modello cita "08:00" come esempio di formato dell'orario: l'avviso
+è informativo e non blocca la risposta, ma mostra il limite di controlli basati su espressioni regolari.
+
 ### Stima dei costi di esercizio
 
 Il consumo misurato con il modello da 1,7B è in media di **2.783 token in ingresso e 119 in uscita per scenario**, con
 un massimo di 5.952 in ingresso per la conversazione su due turni. Circa 1.350 token sono fissi a ogni chiamata (prompt
 di sistema e definizioni dei 7 tool): è il "costo di ingresso" di un agente e cresce con il numero di tool esposti. Uno
 scenario con quattro tool concatenati (S03 con il modello 8B) arriva a circa 7.000 token in ingresso, perché a ogni passo
-il modello rilegge l'intera conversazione.
+il modello rilegge l'intera conversazione. Il modello da 4B, che concatena più tool prima di rispondere, consuma in
+media 5.392 token in ingresso e 183 in uscita, con un massimo di 9.521 in S03.
 
 - *Esecuzione locale.* Il costo marginale è nullo: restano energia e ammortamento dell'hardware. Sul portatile di
   sviluppo un modello da 1,7B risponde in circa 3 secondi per scenario, ma un modello da 4–8B richiede memoria libera
@@ -673,14 +701,16 @@ principale di analisi: tutti gli errori della sezione precedente sono stati diag
 - *Dati.* Sono sintetici. Il comportamento su richieste reali, con abbreviazioni, refusi e riferimenti impliciti, va
   verificato con un periodo di prova affiancato agli operatori.
 - *Perimetro.* Mancano modifica di una prenotazione, pagamento ed emissione, e prenotazioni andata e ritorno.
-- *Modelli.* La batteria completa è stata eseguita solo con il modello più piccolo, per limiti di memoria della macchina
-  di sviluppo.
+- *Modelli.* La batteria completa è stata eseguita con i modelli da 1,7B e 4B; l'8B e i modelli più grandi sono stati
+  provati solo in parte, per limiti di memoria della macchina di sviluppo.
+- *Controlli di coerenza.* Sono basati su espressioni regolari: coprono le forme osservate, possono produrre falsi
+  allarmi (S09 con il 4B) e non coprono ogni modo in cui un modello può dichiarare un'azione.
 
 **Sviluppi.**
 
-- Eseguire la batteria completa con un modello da 4–8B senza ragionamento e con un servizio cloud, per un confronto
-  quantitativo.
-- Estendere i controlli di coerenza ad altri dati citati nella risposta (importi, numeri di prenotazione, posti).
+- Eseguire la batteria completa con un modello da 8B o più grande, sulla macchina dedicata o con un servizio cloud, per
+  un confronto quantitativo.
+- Estendere i controlli di coerenza ad altri dati citati nella risposta (importi, posti disponibili).
 - Estendere i tool alla modifica delle prenotazioni e al check-in.
 - Installare il server MCP sulla macchina virtuale interna come primo servizio del server di intelligenza artificiale
   aziendale.

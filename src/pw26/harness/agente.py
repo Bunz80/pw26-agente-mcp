@@ -44,19 +44,25 @@ Regole:
 MAX_CARATTERI_RISULTATO = 6000
 # La risposta afferma di aver modificato dati ("è stata annullata", "ho registrato"...)
 DICHIARA_SCRITTURA = re.compile(r"\b(è stat[ao]|sono stat[ei]|ho|abbiamo)\s+(\w+\s+)?(annullat|registrat|creat|inserit|modificat|cancellat|prenotat)\w*\b(?!\s+il\s+\d)", re.I)
+DICHIARA_SCRITTURA_NOMINALE = re.compile(r"\b(prenotazione|annullamento)(\s+n\.?)?(\s+P\d{9})?\s*:?\s+(registrat|creat|effettuat|inserit|eseguit)\w*\b(?!\s+il\s+\d)", re.I)
+NUMERO_PRENOTAZIONE = re.compile(r"\bP\d{9}\b", re.I)
 ORARIO = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")  # solo HH:MM, per non scambiare importi come 12.50 per orari
 
 
 def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scritture: list[str]) -> list[str]:
     """Controlli di coerenza tra la risposta del modello e ciò che è realmente accaduto nel turno."""
     avvisi = []
-    if not scritture and DICHIARA_SCRITTURA.search(risposta):
+    if not scritture and (DICHIARA_SCRITTURA.search(risposta) or DICHIARA_SCRITTURA_NOMINALE.search(risposta)):
         avvisi.append("La risposta dichiara un'operazione sui dati, ma in questo turno non è stata eseguita alcuna scrittura.")
     fonti = " ".join(risultati + [richiesta])
     noti = {f"{int(h):02d}:{m}" for h, m in ORARIO.findall(fonti)}
     inventati = sorted({f"{int(h):02d}:{m}" for h, m in ORARIO.findall(risposta)} - noti)
     if inventati:
         avvisi.append(f"Orari non presenti nei risultati dei tool: {', '.join(inventati)}.")
+    numeri_noti = {n.upper() for n in NUMERO_PRENOTAZIONE.findall(fonti)}
+    numeri_inventati = sorted({n.upper() for n in NUMERO_PRENOTAZIONE.findall(risposta)} - numeri_noti)
+    if numeri_inventati:
+        avvisi.append(f"Numeri di prenotazione non presenti nei risultati dei tool: {', '.join(numeri_inventati)}.")
     return avvisi
 
 
