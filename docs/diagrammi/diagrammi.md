@@ -1,7 +1,7 @@
 # Diagrammi UML ed ER
 
 Sorgenti Mermaid (resi da GitHub). Le immagini per la relazione sono in questa cartella (`1-casi-uso.svg`,
-`2-classi.svg`, `3-sequenza-prenotazione.svg`, `4-er.svg`), generate con
+`2-classi.svg`, `3-sequenza-prenotazione.svg`, `4-er.svg`, `5-sequenza-annullamento.svg`), generate con
 `npx -y @mermaid-js/mermaid-cli@11.4.2 -i docs/diagrammi/diagrammi.md -o docs/diagrammi/d.svg -b white` e rinominate.
 
 ## 1. Casi d'uso
@@ -22,7 +22,7 @@ flowchart LR
         UC4(Cercare un cliente)
         UC5(Consultare una prenotazione)
         UC6(Registrare una prenotazione)
-        UC7(Annullare una prenotazione)
+        UC7(Annullare una prenotazione — storno contabile)
         UC8(Confermare o negare un'operazione)
         UC9(Chiedere chiarimenti)
     end
@@ -51,6 +51,7 @@ classDiagram
     namespace Dominio {
         class Biglietteria {
             -percorso_db: Path
+            -_transazione() BEGIN IMMEDIATE … COMMIT/ROLLBACK
             +porti() dict
             +cerca_corse(partenza, arrivo, data, dalle) list~Corsa~
             +disponibilita(id_corsa) list~Sezione~
@@ -88,6 +89,15 @@ classDiagram
             +corse: list~Corsa~
             +totale: float
             +pagato: float
+            +annullamento: Storno?
+            +prenotazione_originale: str?
+        }
+        class Storno {
+            +numero: str
+            +data: str
+            +importo: float
+            +da_restituire: float
+            +rimborsato: float
         }
     }
 
@@ -95,7 +105,7 @@ classDiagram
         class MCPServer {
             <<golfo-biglietteria>>
             5 tool di lettura (read_only_hint)
-            2 tool di scrittura (destructive_hint)
+            2 tool di scrittura (conferma obbligatoria)
         }
     }
 
@@ -104,6 +114,7 @@ classDiagram
             -messaggi: list~Messaggio~
             -tools: list~DefinizioneTool~
             -scrittura: set~str~
+            -scritture_eseguite: set~str~
             -max_iterazioni: int
             -max_errori: int
             +prepara()
@@ -135,6 +146,7 @@ classDiagram
     Biglietteria ..> Sezione
     Biglietteria ..> Preventivo
     Biglietteria ..> Prenotazione
+    Prenotazione o-- Storno
     MCPServer --> Biglietteria : delega
     Agente --> FornitoreModello : usa
     Agente --> MCPServer : client MCP
@@ -158,7 +170,7 @@ sequenceDiagram
 
     OP->>H: "Prenota 2 adulti per Leone e figli, Pozzuoli-Ischia 12/12 ore 13:30"
     H->>S: list_tools()
-    S-->>H: 7 tool (+ annotazioni read_only / destructive)
+    S-->>H: 7 tool (+ annotazioni read_only / destructive / idempotent)
     loop fino a risposta finale (max 8 passi, max 3 errori consecutivi)
         H->>M: messaggi + definizioni dei tool
         M-->>H: richiesta di tool (es. cerca_cliente, cerca_corse, disponibilita_corsa, calcola_preventivo)
@@ -169,12 +181,12 @@ sequenceDiagram
         H->>H: registra tool_invocato nel log
     end
     M-->>H: crea_prenotazione(id_corsa, id_cliente, righe)
-    Note over H: tool con destructive_hint → conferma obbligatoria
+    Note over H: tool non di sola lettura → conferma obbligatoria sui parametri esatti (copia + impronta nel log)
     H->>OP: "Confermi crea_prenotazione(...)? [s/N]"
     alt conferma concessa
         OP-->>H: sì
         H->>S: call_tool("crea_prenotazione", ...)
-        S->>D: verifica capacità e scrive prenotazione + righe
+        S->>D: in un'unica transazione: verifica capacità e scrive prenotazione + righe
         D-->>H: Prenotazione P26xxxxxxx
         H->>M: risultato
         M-->>H: risposta finale con numero e totale
@@ -183,7 +195,7 @@ sequenceDiagram
         H->>M: "OPERAZIONE NON ESEGUITA: non riprovare"
         M-->>H: risposta finale: prenotazione non registrata
     end
-    H-->>OP: risposta + motivo di arresto (log JSONL con token e durate)
+    H-->>OP: risposta + operazioni realmente eseguite + avvisi di coerenza (log JSONL con token e durate)
 ```
 
 ## 4. Modello ER (sottoinsieme usato dal prototipo)
@@ -192,6 +204,11 @@ Struttura identica alla biglietteria reale (30 tabelle, nessuna chiave esterna d
 garantite dall'applicazione). Sono mostrate le entità toccate dai tool; le tabelle `*_testi` (traduzioni) sono omesse. Il prezzo non sta nel
 listino ma nella sua versione storicizzata (`listini_dettaglio_log`): ogni riga di prenotazione punta alla versione di
 prezzo applicata (`id_log`), così una variazione di listino non altera le vendite già registrate.
+
+L'annullamento non modifica né cancella la prenotazione: si registra una prenotazione di storno collegata
+(`id_prenotazione_master`) con le stesse righe a quantità negativa e causale di annullamento (`id_causale` = 2); ogni
+riga originale punta alla riga che la storna (`id_dettaglio_slave`). Se la prenotazione era pagata, lo storno ha un
+pagamento di importo negativo; `importo_rimborsato` registra il rimborso effettivo, che è un'operazione separata.
 
 ```mermaid
 erDiagram
@@ -212,7 +229,9 @@ erDiagram
     BIGLIETTI ||--o{ LISTINI_DETTAGLIO : ""
     TARIFFE ||--o{ LISTINI_DETTAGLIO : ""
     CLIENTI ||--o{ PRENOTAZIONI : ""
+    PRENOTAZIONI |o--o| PRENOTAZIONI : "storno di (id_prenotazione_master)"
     PRENOTAZIONI ||--|{ PRENOTAZIONI_DETTAGLIO : "righe"
+    PRENOTAZIONI_DETTAGLIO |o--o| PRENOTAZIONI_DETTAGLIO : "stornata da (id_dettaglio_slave)"
     CORSE ||--o{ PRENOTAZIONI_DETTAGLIO : ""
     LISTINI_DETTAGLIO ||--|{ LISTINI_DETTAGLIO_LOG : "versioni di prezzo"
     LISTINI_DETTAGLIO_LOG ||--o{ PRENOTAZIONI_DETTAGLIO : "prezzo applicato"
@@ -258,16 +277,61 @@ erDiagram
                    string numero UK
                    int id_cliente FK
                    int id_movimento FK
+                   int id_prenotazione_master FK
                    int stato
                    datetime deleted_at }
     PRENOTAZIONI_DETTAGLIO { int id_dettaglio PK
                              int id_prenotazione FK
                              int id_corsa FK
                              int id_log FK
+                             int id_iva FK
                              int id_targa FK
+                             int id_causale
+                             int id_dettaglio_slave FK
                              int quantita
                              decimal prezzo }
+    PRENOTAZIONI_PAGAMENTI { string id_transazione PK
+                             int id_prenotazione FK
+                             int id_modalita FK
+                             decimal prezzo
+                             decimal importo_rimborsato
+                             int stato }
     MOVIMENTI_BIGLIETTI { int id_movimento PK
                           int id_prenotazione FK
                           string numero }
+```
+
+## 5. Sequenza — annullamento contabile (storno)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor OP as Operatore
+    participant H as Harness (Agente)
+    participant M as Modello
+    participant S as Server MCP
+    participant D as Dominio + DB
+
+    OP->>H: "Il cliente annulla la prenotazione P260000002"
+    H->>M: messaggi + definizioni dei tool
+    M-->>H: annulla_prenotazione(numero="P260000002")
+    Note over H: scrittura già eseguita con gli stessi parametri? → rifiutata senza chiedere
+    H->>OP: "Confermi annulla_prenotazione({numero: P260000002})? [s/N]"
+    OP-->>H: sì (conferma registrata con l'impronta della chiamata)
+    H->>S: call_tool("annulla_prenotazione", parametri confermati)
+    S->>D: Biglietteria.annulla_prenotazione
+    Note over D: BEGIN IMMEDIATE
+    D->>D: controlli: esiste, non è uno storno, non già annullata, non emessa, confermata
+    D->>D: INSERT prenotazione di storno (id_prenotazione_master = originale)
+    D->>D: INSERT righe con quantità negativa, causale 2, stessi id_log / prezzo / id_iva
+    D->>D: UPDATE righe originali: id_dettaglio_slave → riga di storno (solo se ancora NULL)
+    D->>D: se pagata: INSERT pagamento negativo, stessa modalità (importo_rimborsato = 0)
+    Note over D: COMMIT (ROLLBACK di tutto in caso di errore)
+    D-->>S: Prenotazione(stato "annullata", annullamento = Storno)
+    S-->>H: structured_content
+    H->>H: registra la scrittura eseguita (dal risultato del server, non dal testo del modello)
+    H->>M: risultato
+    M-->>H: risposta finale
+    H->>H: verifica_risposta: l'operazione dichiarata corrisponde a quella eseguita?
+    H-->>OP: risposta + "Operazioni sui dati eseguite: annulla_prenotazione(...)"
 ```

@@ -10,7 +10,7 @@ Generata da `pw26.mcp_server.documenta` sugli schemi effettivi del server.
 | `cerca_cliente` | lettura | Cerca clienti (agenzie, aziende o privati) per nome/ragione sociale, partita IVA, email o codice fiscale. |
 | `dettaglio_prenotazione` | lettura | Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, totale, pagato e stato. |
 | `crea_prenotazione` | scrittura | SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capacità della nave. |
-| `annulla_prenotazione` | scrittura | SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il record resta, con data di annullamento). |
+| `annulla_prenotazione` | scrittura | SCRITTURA. Annulla una prenotazione non ancora emessa (storno contabile: il record resta, le righe sono stornate in negativo, nessun rimborso automatico). |
 
 ## `cerca_corse`
 
@@ -263,7 +263,7 @@ Calcola prezzi unitari, IVA e totale per i biglietti richiesti sul listino della
     "RigaRichiesta": {
       "properties": {
         "codice_biglietto": {
-          "description": "Codice del biglietto, es. DCKA (adulto), DCKB (bambino), AA (auto fino a 4 m)",
+          "description": "Codice del biglietto, es. DCKA (adulto), DCKB (bambino 4-12). Per i veicoli usare AUTO, CAMPER o COMMERCIALE insieme a lunghezza_m: il codice esatto lo sceglie il sistema",
           "title": "Codice Biglietto",
           "type": "string"
         },
@@ -272,6 +272,21 @@ Calcola prezzi unitari, IVA e totale per i biglietti richiesti sul listino della
           "minimum": 1,
           "title": "Quantita",
           "type": "integer"
+        },
+        "lunghezza_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 20,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lunghezza del veicolo in metri (con AUTO, CAMPER, COMMERCIALE)",
+          "title": "Lunghezza M"
         }
       },
       "required": [
@@ -473,21 +488,21 @@ Cerca clienti (agenzie, aziende o privati) per nome/ragione sociale, partita IVA
       "id_cliente": 717,
       "nominativo": "Adinolfi-Morandini SPA",
       "partita_iva": "22181690714",
-      "citta": "Giustino",
+      "citta": "Scandeluzza",
       "email": "adinolfimorandinispa716@esempio.test"
     },
     {
       "id_cliente": 777,
       "nominativo": "Agostinelli-Tomasetti Group",
       "partita_iva": "32698340398",
-      "citta": "Borgo San Giacomo",
+      "citta": "Romano Di Lombardia",
       "email": "agostinellitomasetti776@esempio.test"
     },
     {
       "id_cliente": 159,
       "nominativo": "Ajello, Taccola e Giolitti e figli",
       "partita_iva": "97767190776",
-      "citta": "San Pietro Sovera",
+      "citta": "Castelvetere Sul Calore",
       "email": "ajellotaccolaegiolit158@esempio.test"
     },
     {
@@ -617,7 +632,7 @@ SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capaci
     "RigaRichiesta": {
       "properties": {
         "codice_biglietto": {
-          "description": "Codice del biglietto, es. DCKA (adulto), DCKB (bambino), AA (auto fino a 4 m)",
+          "description": "Codice del biglietto, es. DCKA (adulto), DCKB (bambino 4-12). Per i veicoli usare AUTO, CAMPER o COMMERCIALE insieme a lunghezza_m: il codice esatto lo sceglie il sistema",
           "title": "Codice Biglietto",
           "type": "string"
         },
@@ -626,6 +641,21 @@ SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capaci
           "minimum": 1,
           "title": "Quantita",
           "type": "integer"
+        },
+        "lunghezza_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 20,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lunghezza del veicolo in metri (con AUTO, CAMPER, COMMERCIALE)",
+          "title": "Lunghezza M"
         }
       },
       "required": [
@@ -723,9 +753,9 @@ _Tool di scrittura: nell'harness viene eseguito solo dopo conferma esplicita del
 
 ## `annulla_prenotazione`
 
-SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il record resta, con data di annullamento).
+SCRITTURA. Annulla una prenotazione non ancora emessa (storno contabile: il record resta, le righe sono stornate in negativo, nessun rimborso automatico).
 
-**Effetti sui dati:** Imposta `prenotazioni.deleted_at` (cancellazione logica); i posti tornano disponibili. Rifiutata se i biglietti sono già emessi.
+**Effetti sui dati:** Annullamento contabile (storno), in un'unica transazione: la prenotazione e le sue righe restano invariate; si inserisce una prenotazione di storno collegata (`id_prenotazione_master`) con le stesse righe a quantità negativa, causale di annullamento (`id_causale` = 2) e importi/IVA originari (stessi `id_log`, `prezzo`, `id_iva`); ogni riga originale riceve `id_dettaglio_slave`. Se era pagata, lo storno ha un pagamento negativo (stessa modalità) pari alla quota da restituire; `importo_rimborsato` resta 0 perché il rimborso è un'operazione separata. I posti tornano disponibili. Rifiutata se già annullata, se i biglietti sono emessi o se la prenotazione è in attesa di pagamento.
 
 **Schema di ingresso**
 
@@ -794,7 +824,7 @@ SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il 
 **Esempio di invocazione**
 
 ```json
-{"numero": "P260006001"}
+{"numero": "P260005997"}
 ```
 
 _Tool di scrittura: nell'harness viene eseguito solo dopo conferma esplicita dell'utente (human-in-the-loop)._
