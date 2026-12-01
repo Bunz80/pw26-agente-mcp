@@ -109,13 +109,13 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
     @mcp.tool(annotations=CREAZIONE)
     @dominio
     def crea_prenotazione(id_corsa: int, id_cliente: int, righe: list[RigaRichiesta], tariffa: str = "ORD") -> Prenotazione:
-        """SCRITTURA. Registra una nuova prenotazione (da pagare) dopo aver verificato listino, configurazione della nave e posti liberi."""
+        """SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capacità della nave."""
         return b.crea_prenotazione(id_corsa, id_cliente, righe, tariffa)
 
     @mcp.tool(annotations=ANNULLAMENTO)
     @dominio
     def annulla_prenotazione(numero: str) -> Prenotazione:
-        """SCRITTURA. Annulla una prenotazione confermata e non ancora emessa con uno storno contabile: la prenotazione resta invariata, viene registrato un documento di storno con le stesse righe e gli importi originari in negativo e i posti tornano liberi. Non esegue rimborsi: la quota pagata risulta da restituire e il rimborso lo gestisce la biglietteria."""
+        """SCRITTURA. Annulla una prenotazione non ancora emessa (storno contabile: il record resta, le righe sono stornate in negativo, nessun rimborso automatico)."""
         return b.annulla_prenotazione(numero)
 
     return mcp

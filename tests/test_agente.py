@@ -243,3 +243,9 @@ async def test_tool_senza_annotazioni_trattato_come_scrittura(db_base: Path) -> 
         await agente.esegui("azzera")
     assert "azzera_tutto" in agente.scrittura and registro.di_tipo("conferma_utente")[0]["concessa"] is False
     assert not registro.di_tipo("tool_invocato")
+
+
+def test_runner_sostituisce_i_segnaposto_anche_nelle_chiavi():
+    from pw26.harness.scenari import sostituisci
+    assert sostituisci({"storni": {"{prenotazione_attiva}": 1}, "r": ["{cliente}"]}, {"prenotazione_attiva": "P260000002", "cliente": "X"}) == \
+           {"storni": {"P260000002": 1}, "r": ["X"]}

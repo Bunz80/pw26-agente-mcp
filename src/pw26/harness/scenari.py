@@ -68,8 +68,8 @@ def sostituisci(v: Any, s: dict[str, str]) -> Any:
         return v
     if isinstance(v, list):
         return [sostituisci(x, s) for x in v]
-    if isinstance(v, dict):
-        return {k: sostituisci(x, s) for k, x in v.items()}
+    if isinstance(v, dict):  # anche le chiavi: es. "storni": {"{prenotazione_attiva}": 1}
+        return {sostituisci(k, s): sostituisci(x, s) for k, x in v.items()}
     return v
 
 
