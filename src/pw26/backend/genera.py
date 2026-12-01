@@ -6,6 +6,9 @@ Struttura derivata dal nucleo di un gestionale di biglietteria reale (vedi schem
 - Dati transazionali (clienti, targhe, prenotazioni, biglietti, pagamenti):
   generati da zero con Faker, calibrati solo su statistiche aggregate
   (data/calibrazione.json). Nessuna riga reale.
+- Annullamenti: un campione dimostrativo (non calibrato) di prenotazioni confermate e non emesse viene
+  annullato con la stessa funzione del gestionale (Biglietteria.annulla_prenotazione), quindi con storno
+  contabile e pagamento negativo coerenti con le regole del dominio.
 
 Uso:  uv run python -m pw26.backend.genera --db data/golfo.db --prenotazioni 6000
 """
@@ -34,6 +37,8 @@ ADESSO = "2026-01-01 00:00:00"
 IVA_PER_TIPOLOGIA = {1: 32, 2: 35, 26: 35, 11: 38, 14: 38, 34: 38, 37: 35}
 IVA_DEFAULT = 8
 TIPOLOGIE_VEICOLO = {2, 11, 14, 26, 33, 34, 37}
+QUOTA_ANNULLATE = 0.05  # campione dimostrativo, non derivato dai dati di riferimento
+MODALITA_ONLINE = 6
 PORTI_PASSEGGERI = {1, 2, 41, 44, 47}  # Napoli, Casamicciola, Ischia, Pozzuoli, Procida (escluse linee merci speciali)
 
 
@@ -212,15 +217,16 @@ class Generatore:
                 id_targa = None
                 if tipo in TIPOLOGIE_VEICOLO:
                     id_targa = self.inserisci("targhe", {"targa": self.fake.license_plate(), "modello": self.rnd.choice(["Fiat Panda", "VW Golf", "Iveco Daily", "Renault Clio", "Ford Transit", "Piaggio Beverly"]), "id_biglietto": b, "id_cliente": id_cliente, "registrato": 1})
-                riga = {"id_corsa": id_corsa, "id_log": id_log, "quantita": qta, "flag_ar": "A", "id_riga": i,
+                riga = {"id_corsa": id_corsa, "id_log": id_log, "quantita": qta, "flag_ar": "A", "id_riga": i, "id_gruppo": i, "id_causale": 1,
                         "prezzo": prezzo, "id_targa": id_targa, "id_iva": IVA_PER_TIPOLOGIA.get(tipo, IVA_DEFAULT), "prezzo_prevendita": 0, "rimborsato": 0}
                 riga["id_dettaglio"] = self.inserisci("prenotazioni_dettaglio", {**riga, "id_prenotazione": id_pren})
                 dettagli.append(riga)
                 totale += prezzo * qta
             id_mod = int(self.rnd.choices([m for m, _ in modalita], [q for _, q in modalita])[0])
+            # stato 1 = in attesa di pagamento: pagamento online avviato e non ancora concluso (non occupa posti)
             self.inserisci("prenotazioni_pagamenti", {
                 "id_transazione": hashlib.md5(f"pag{n}".encode()).hexdigest()[:20], "id_prenotazione": id_pren,
-                "prezzo": round(totale, 2), "id_modalita": id_mod, "id_cliente": id_cliente, "stato": 0,
+                "prezzo": round(totale, 2), "id_modalita": MODALITA_ONLINE if stato == 1 else id_mod, "id_cliente": id_cliente, "stato": stato,
                 "data_transazione": creata.isoformat(sep=" "), "nome": self.fake.first_name(), "cognome": self.fake.last_name(),
                 "email": f"pagatore{n}@esempio.test", "prezzo_prevendita": 0, "importo_rimborsato": 0,
             })
@@ -237,6 +243,26 @@ class Generatore:
                 self.db.execute("UPDATE prenotazioni SET id_movimento = ? WHERE id_prenotazione = ?", (id_mov, id_pren))
 
 
+def genera_annullamenti(percorso: Path, seme: int, quota: float = QUOTA_ANNULLATE) -> int:
+    """Annulla un campione di prenotazioni confermate e non emesse con la logica di dominio (storno contabile)."""
+    from pw26.backend.servizi import ADESSO_DEFAULT, Biglietteria
+
+    rnd = random.Random(seme + 1)
+    b = Biglietteria(percorso)
+    candidati = b.db.execute("SELECT numero, created_at FROM prenotazioni WHERE stato = 0 AND id_movimento IS NULL "
+                             "AND id_prenotazione_master IS NULL ORDER BY id_prenotazione").fetchall()
+    scelti = sorted(rnd.sample(range(len(candidati)), k=max(1, round(len(candidati) * quota)))) if candidati else []
+    n = 0
+    for i in scelti:
+        numero, creata = candidati[i]
+        quando = min(datetime.fromisoformat(creata) + timedelta(hours=rnd.randint(1, 240)), ADESSO_DEFAULT)
+        b._adesso = lambda q=quando: q
+        b.annulla_prenotazione(numero)
+        n += 1
+    b.db.close()
+    return n
+
+
 def costruisci(percorso: Path, prenotazioni: int = 6000, clienti: int = 800, seme: int = 42) -> Path:
     percorso.parent.mkdir(parents=True, exist_ok=True)
     percorso.unlink(missing_ok=True)
@@ -248,6 +274,7 @@ def costruisci(percorso: Path, prenotazioni: int = 6000, clienti: int = 800, sem
     g.genera_prenotazioni(prenotazioni, g.genera_clienti(clienti))
     db.commit()
     db.close()
+    genera_annullamenti(percorso, seme)
     return percorso
 
 
@@ -260,8 +287,9 @@ def main() -> None:
     a = ap.parse_args()
     p = costruisci(Path(a.db), a.prenotazioni, a.clienti, a.seme)
     db = sqlite3.connect(p)
-    for t in ("corse", "clienti", "prenotazioni", "prenotazioni_dettaglio", "movimenti_biglietti", "targhe"):
+    for t in ("corse", "clienti", "prenotazioni", "prenotazioni_dettaglio", "prenotazioni_pagamenti", "movimenti_biglietti", "targhe"):
         print(f"{t:28} {db.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0]:>7}")
+    print(f"{'di cui storni (annullamenti)':28} {db.execute('SELECT COUNT(*) FROM prenotazioni WHERE id_prenotazione_master IS NOT NULL').fetchone()[0]:>7}")
 
 
 if __name__ == "__main__":
