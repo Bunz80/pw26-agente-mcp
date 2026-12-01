@@ -53,16 +53,17 @@ MAX_CARATTERI_RISULTATO = 6000
 # La risposta afferma di aver modificato dati ("è stata annullata", "ho registrato"...), non preceduto da "non"
 DICHIARA_SCRITTURA = re.compile(r"(?<!non )\b(è stat[ao]|sono stat[ei]|ho|abbiamo)\s+(\w+\s+)?(annullat|registrat|creat|inserit|modificat|cancellat|prenotat|stornat)\w*\b(?!\s+il\s+\d)", re.I)
 DICHIARA_SCRITTURA_NOMINALE = re.compile(r"\b(prenotazione|annullamento|storno)(\s+n\.?)?(\s+P\d{9})?\s*:?\s+(registrat|creat|effettuat|inserit|eseguit|annullat)\w*\b(?!\s+il\s+\d)", re.I)
-# quale tool rende vera l'affermazione
+# quale tool rende vera l'affermazione; "registrato", "inserito", "eseguito" sono generici e valgono per ogni scrittura
 TOOL_PER_VERBO = {"annullat": "annulla_prenotazione", "cancellat": "annulla_prenotazione", "stornat": "annulla_prenotazione",
                   "annullamento": "annulla_prenotazione", "storno": "annulla_prenotazione",
-                  "registrat": "crea_prenotazione", "creat": "crea_prenotazione", "inserit": "crea_prenotazione", "prenotat": "crea_prenotazione"}
+                  "creat": "crea_prenotazione", "prenotat": "crea_prenotazione"}
 NUMERO_PRENOTAZIONE = re.compile(r"\bP\d{9}\b", re.I)
 ORARIO = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")  # solo HH:MM, per non scambiare importi come 12.50 per orari
 
 
-def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scritture: list[str]) -> list[str]:
-    """Controlli di coerenza tra la risposta del modello e ciò che è realmente accaduto nel turno."""
+def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scritture: list[str], errori: list[str] | None = None) -> list[str]:
+    """Controlli di coerenza tra la risposta del modello e ciò che è realmente accaduto nel turno. Gli errori dei tool
+    valgono come fonte solo per i numeri di prenotazione (es. "già annullata (storno P…)"), non per gli orari."""
     avvisi = []
     dichiarate = list(DICHIARA_SCRITTURA.finditer(risposta)) + list(DICHIARA_SCRITTURA_NOMINALE.finditer(risposta))
     if not scritture and dichiarate:
@@ -80,7 +81,7 @@ def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scrit
     inventati = sorted({f"{int(h):02d}:{m}" for h, m in ORARIO.findall(risposta)} - noti)
     if inventati:
         avvisi.append(f"Orari non presenti nei risultati dei tool: {', '.join(inventati)}.")
-    numeri_noti = {n.upper() for n in NUMERO_PRENOTAZIONE.findall(fonti)}
+    numeri_noti = {n.upper() for n in NUMERO_PRENOTAZIONE.findall(" ".join([fonti, *(errori or [])]))}
     numeri_inventati = sorted({n.upper() for n in NUMERO_PRENOTAZIONE.findall(risposta)} - numeri_noti)
     if numeri_inventati:
         avvisi.append(f"Numeri di prenotazione non presenti nei risultati dei tool: {', '.join(numeri_inventati)}.")
@@ -180,6 +181,7 @@ class Agente:
         esito = EsitoAgente(risposta="", motivo_arresto="max_iterazioni", iterazioni=0)
         errori_consecutivi = 0
         risultati: list[str] = []
+        errori_tool: list[str] = []
         for passo in range(1, self.max_iterazioni + 1):
             esito.iterazioni = passo
             try:
@@ -200,8 +202,7 @@ class Agente:
             for c in r.chiamate:
                 testo, errore = await self._esegui_tool(c, passo)
                 esito.tool_invocati.append(c.nome)
-                if not errore:
-                    risultati.append(testo)  # solo i risultati validi sono fonti per i controlli di coerenza
+                (errori_tool if errore else risultati).append(testo)  # fonti per i controlli di coerenza
                 if c.nome in self.scrittura and not errore and not testo.startswith("OPERAZIONE NON ESEGUITA"):
                     # conta solo ciò che il server ha davvero eseguito (risultato valido), mai il testo del modello
                     esito.scritture.append(f"{c.nome}({json.dumps(c.argomenti, ensure_ascii=False)})")
@@ -214,7 +215,7 @@ class Agente:
         else:
             esito.risposta = f"Interrotto: raggiunto il limite di {self.max_iterazioni} passi senza una risposta conclusiva."
         if esito.motivo_arresto == "risposta_finale":
-            esito.avvisi = verifica_risposta(esito.risposta, richiesta, risultati, esito.scritture)
+            esito.avvisi = verifica_risposta(esito.risposta, richiesta, risultati, esito.scritture, errori_tool)
             for a in esito.avvisi:
                 self.registro.scrivi("avviso_coerenza", avviso=a)
         self.registro.scrivi("arresto", motivo=esito.motivo_arresto, iterazioni=esito.iterazioni, token_ingresso=esito.token_ingresso,

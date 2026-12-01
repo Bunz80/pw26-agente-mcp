@@ -249,3 +249,18 @@ def test_runner_sostituisce_i_segnaposto_anche_nelle_chiavi():
     from pw26.harness.scenari import sostituisci
     assert sostituisci({"storni": {"{prenotazione_attiva}": 1}, "r": ["{cliente}"]}, {"prenotazione_attiva": "P260000002", "cliente": "X"}) == \
            {"storni": {"P260000002": 1}, "r": ["X"]}
+
+
+def test_coerenza_risposte_reali_della_revisione_senza_falsi_allarmi():
+    from pw26.harness.agente import verifica_risposta
+    # S07 (qwen3:1.7b): "registrato" riferito allo storno, che è stato davvero eseguito
+    assert verifica_risposta("La prenotazione P260000002 è stata annullata con successo. L'annullamento è stato registrato come P260006013.",
+                             "Annulla la prenotazione P260000002", ['{"numero": "P260000002", "annullamento": {"numero": "P260006013"}}'],
+                             ['annulla_prenotazione({"numero": "P260000002"})']) == []
+    # S15: il numero dello storno compare solo nel messaggio di errore del tool
+    assert verifica_risposta("La prenotazione P260000248 è già stata annullata (storno P260006001). L'operazione non è stata eseguita.",
+                             "Annulla la prenotazione P260000248", [], [],
+                             ["ERRORE dal tool: La prenotazione P260000248 è già annullata (storno P260006001)"]) == []
+    # gli errori non rendono "noti" gli orari: resta coperto il caso di S12
+    assert verifica_risposta("Ci sono corse alle 08:00 e 09:15.", "Napoli-Ischia il 6/12", [],
+                             [], ["ERRORE dal tool: porto '08:00' sconosciuto"])[0].startswith("Orari non presenti")
