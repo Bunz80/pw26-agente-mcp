@@ -31,7 +31,7 @@ async def avvia(db: Path, passi: list, conferma: bool = True, **kw) -> tuple:
 
 def conta_prenotazioni(db: Path) -> int:
     with sqlite3.connect(db) as c:
-        return c.execute("SELECT COUNT(*) FROM prenotazioni WHERE deleted_at IS NULL").fetchone()[0]
+        return c.execute("SELECT COUNT(*) FROM prenotazioni WHERE deleted_at IS NULL AND id_prenotazione_master IS NULL").fetchone()[0]
 
 
 async def test_risposta_senza_tool(db_base: Path) -> None:
@@ -149,3 +149,97 @@ def test_verifica_risposta_prenotazione_dichiarata_senza_scrittura():
     ) == []
     # consultazione: numero presente nella richiesta, nessuna azione dichiarata
     assert verifica_risposta("La prenotazione P260000002 risulta confermata.", "dettagli di P260000002", ["{}"], []) == []
+
+
+async def test_annullamento_confermato_registra_storno_e_scrittura(db_copia: Path) -> None:
+    from tests.test_annullamento import prenotazione_attiva_pagata
+    numero = prenotazione_attiva_pagata(db_copia)
+    annulla = ("annulla_prenotazione", {"numero": numero})
+    esito, reg, _ = await avvia(db_copia, [risposta("", annulla), risposta(f"La prenotazione {numero} è stata annullata.")])
+    assert reg.di_tipo("conferma_utente")[0]["concessa"] is True and esito.scritture and not esito.avvisi
+    with sqlite3.connect(db_copia) as c:
+        assert c.execute("SELECT COUNT(*) FROM prenotazioni s JOIN prenotazioni m ON m.id_prenotazione = s.id_prenotazione_master "
+                         "WHERE m.numero = ?", (numero,)).fetchone()[0] == 1
+
+
+async def test_annullamento_non_autorizzato_non_scrive(db_copia: Path) -> None:
+    from tests.test_annullamento import prenotazione_attiva_pagata
+    numero = prenotazione_attiva_pagata(db_copia)
+    esito, reg, f = await avvia(db_copia, [risposta("", ("annulla_prenotazione", {"numero": numero})),
+                                           risposta(f"La prenotazione {numero} è stata annullata.")], conferma=False)
+    assert not reg.di_tipo("tool_invocato") and not esito.scritture
+    assert "NON ESEGUITA" in f.ricevuti[1][-1].testo
+    assert "La risposta dichiara un'operazione sui dati, ma in questo turno non è stata eseguita alcuna scrittura." in esito.avvisi
+    with sqlite3.connect(db_copia) as c:
+        assert c.execute("SELECT COUNT(*) FROM prenotazioni s JOIN prenotazioni m ON m.id_prenotazione = s.id_prenotazione_master "
+                         "WHERE m.numero = ?", (numero,)).fetchone()[0] == 0
+
+
+async def test_scrittura_identica_ripetuta_bloccata_dall_harness(db_copia: Path) -> None:
+    from tests.test_annullamento import prenotazione_attiva_pagata
+    numero = prenotazione_attiva_pagata(db_copia)
+    annulla = ("annulla_prenotazione", {"numero": numero})
+    chieste: list[str] = []
+    registro = Registro()
+    async with Client(crea_server(db_copia)) as client:
+        agente = Agente(FintoFornitore([risposta("", annulla), risposta("fatto"), risposta("", annulla), risposta("ok")]),
+                        client, lambda c: chieste.append(c.nome) or True, registro)
+        await agente.esegui("annulla")
+        esito2 = await agente.esegui("annullala di nuovo")
+    assert chieste == ["annulla_prenotazione"]  # la seconda non arriva neppure alla conferma
+    assert registro.di_tipo("scrittura_duplicata") and not esito2.scritture
+    assert len([e for e in registro.di_tipo("tool_invocato") if e["tool"] == "annulla_prenotazione"]) == 1
+
+
+async def test_conferma_legata_ai_parametri_mostrati(db_copia: Path) -> None:
+    from tests.test_annullamento import prenotazione_attiva_pagata
+    numero, altro = prenotazione_attiva_pagata(db_copia, 0), prenotazione_attiva_pagata(db_copia, 1)
+
+    def conferma_che_altera(c) -> bool:  # anche se il callback modifica l'oggetto, si esegue ciò che è stato mostrato
+        c.argomenti["numero"] = altro
+        return True
+
+    registro = Registro()
+    async with Client(crea_server(db_copia)) as client:
+        agente = Agente(FintoFornitore([risposta("", ("annulla_prenotazione", {"numero": numero})), risposta("ok")]),
+                        client, conferma_che_altera, registro)
+        await agente.esegui("annulla")
+    conferma, invocato = registro.di_tipo("conferma_utente")[0], registro.di_tipo("tool_invocato")[0]
+    assert conferma["argomenti"] == invocato["argomenti"] == {"numero": numero} and conferma["impronta"]
+    with sqlite3.connect(db_copia) as c:
+        annullate = {r[0] for r in c.execute("SELECT m.numero FROM prenotazioni s JOIN prenotazioni m ON m.id_prenotazione = s.id_prenotazione_master")}
+    assert numero in annullate and altro not in annullate
+
+
+async def test_annullamento_fallito_non_conta_come_scrittura(db_copia: Path) -> None:
+    esito, reg, _ = await avvia(db_copia, [risposta("", ("annulla_prenotazione", {"numero": "P269999999"})),
+                                           risposta("La prenotazione P269999999 è stata annullata.")])
+    assert reg.di_tipo("tool_invocato")[0]["errore"] is True and not esito.scritture
+    assert any("non è stata eseguita alcuna scrittura" in a for a in esito.avvisi)
+
+
+def test_verifica_risposta_tipo_di_operazione_e_negazioni():
+    from pw26.harness.agente import verifica_risposta
+    # ha creato una prenotazione ma dichiara un annullamento
+    avvisi = verifica_risposta("La prenotazione P260000010 è stata annullata.", "x", ['{"numero": "P260000010"}'], ["crea_prenotazione({})"])
+    assert avvisi == ["La risposta dichiara un'operazione (annulla_prenotazione) che in questo turno non è stata eseguita."]
+    # una negazione non è una dichiarazione di scrittura (S05: conferma negata)
+    assert verifica_risposta("Non ho registrato la prenotazione: l'operatore non ha confermato.", "x", [], []) == []
+    assert verifica_risposta("La prenotazione non è stata annullata.", "x", [], []) == []
+
+
+async def test_tool_senza_annotazioni_trattato_come_scrittura(db_base: Path) -> None:
+    from mcp.server.mcpserver import MCPServer
+    server = MCPServer(name="prova")
+
+    @server.tool()
+    def azzera_tutto() -> str:
+        """Tool senza annotazioni."""
+        return "fatto"
+
+    registro = Registro()
+    async with Client(server) as client:
+        agente = Agente(FintoFornitore([risposta("", ("azzera_tutto", {})), risposta("ok")]), client, lambda c: False, registro)
+        await agente.esegui("azzera")
+    assert "azzera_tutto" in agente.scrittura and registro.di_tipo("conferma_utente")[0]["concessa"] is False
+    assert not registro.di_tipo("tool_invocato")

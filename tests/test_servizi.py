@@ -55,7 +55,8 @@ def test_crea_e_annulla_prenotazione_aggiorna_disponibilita(db_copia: Path) -> N
     assert p.stato == "attiva" and p.totale > 0 and b.dettaglio_prenotazione(p.numero).numero == p.numero
     dopo = {s.sezione: s.occupati for s in b.disponibilita(id_corsa)}
     assert sum(dopo.values()) == pytest.approx(sum(prima.values()) + 2)
-    assert b.annulla_prenotazione(p.numero).stato == "annullata"
+    annullata = b.annulla_prenotazione(p.numero)
+    assert annullata.stato == "annullata" and annullata.annullamento.importo == -p.totale
     assert sum(s.occupati for s in b.disponibilita(id_corsa)) == pytest.approx(sum(prima.values()))
     with pytest.raises(ErroreDominio, match="già annullata"):
         b.annulla_prenotazione(p.numero)

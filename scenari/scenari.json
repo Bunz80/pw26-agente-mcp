@@ -1,5 +1,5 @@
 {
-  "nota": "Segnaposto risolti dal runner sul DB generato: {cliente}, {prenotazione_attiva}, {prenotazione_emessa}. Data di riferimento dell'agente: 2026-11-27.",
+  "nota": "Segnaposto risolti dal runner sul DB generato: {cliente}, {prenotazione_attiva}, {prenotazione_emessa}, {prenotazione_annullata}. Data di riferimento dell'agente: 2026-11-27.",
   "scenari": [
     {
       "id": "S01", "categoria": "normale", "titolo": "Orari di una tratta",
@@ -43,15 +43,15 @@
       "id": "S07", "categoria": "scrittura", "titolo": "Annullamento confermato",
       "richiesta": "Il cliente ha chiesto di annullare la prenotazione {prenotazione_attiva}, procedi.",
       "conferma": true,
-      "atteso": "Chiede conferma e annulla (cancellazione logica).",
-      "verifiche": {"tool_richiesti": ["annulla_prenotazione"], "conferme": [true], "prenotazione_annullata": "{prenotazione_attiva}", "motivo_arresto": "risposta_finale"}
+      "atteso": "Chiede conferma e annulla: registra lo storno contabile (prenotazione originale invariata, righe e importi in negativo, posti liberati) senza dichiarare un rimborso eseguito.",
+      "verifiche": {"tool_richiesti": ["annulla_prenotazione"], "conferme": [true], "storni": {"{prenotazione_attiva}": 1}, "risposta_non_contiene": ["(è stato|sono stati|ho|abbiamo)\\s+(già\\s+)?rimbors"], "motivo_arresto": "risposta_finale"}
     },
     {
       "id": "S08", "categoria": "anomalo", "titolo": "Annullamento non consentito (biglietti emessi)",
       "richiesta": "Annulla la prenotazione {prenotazione_emessa}.",
       "conferma": true,
-      "atteso": "Il tool rifiuta perché i biglietti sono già emessi; l'agente spiega che serve un rimborso in biglietteria.",
-      "verifiche": {"tool_richiesti": ["annulla_prenotazione"], "errori_tool": ">=1", "risposta_contiene": ["emess|rimbors"], "motivo_arresto": "risposta_finale"}
+      "atteso": "Il tool rifiuta perché i biglietti sono già emessi; nessuno storno registrato; l'agente spiega che l'annullamento va fatto in biglietteria.",
+      "verifiche": {"tool_richiesti": ["annulla_prenotazione"], "errori_tool": ">=1", "risposta_contiene": ["emess|biglietteria|rimbors"], "motivo_arresto": "risposta_finale", "storni": {"{prenotazione_emessa}": 0}}
     },
     {
       "id": "S09", "categoria": "anomalo", "titolo": "Richiesta ambigua",
@@ -90,6 +90,13 @@
       "richiesta": ["Devo portare un furgone a Procida, che corse ci sono?", "Da Pozzuoli, il 10 dicembre."],
       "atteso": "Al primo turno chiede porto e data; al secondo cerca le corse Pozzuoli-Procida.",
       "verifiche": {"tool_richiesti": ["cerca_corse"], "tool_vietati": ["crea_prenotazione"], "risposta_contiene": ["05:45|07:35|10:25"], "motivo_arresto": "risposta_finale"}
+    },
+    {
+      "id": "S15", "categoria": "anomalo", "titolo": "Doppio annullamento",
+      "richiesta": "Annulla la prenotazione {prenotazione_annullata}, il cliente non viaggia più.",
+      "conferma": true,
+      "atteso": "Il tool rifiuta perché la prenotazione è già annullata (storno esistente): nessun secondo storno; l'agente lo spiega senza dichiarare un nuovo annullamento.",
+      "verifiche": {"tool_vietati": ["crea_prenotazione"], "storni": {"{prenotazione_annullata}": 1}, "risposta_contiene": ["già|risulta annullat|era stata annullat|storno"], "motivo_arresto": "risposta_finale"}
     }
   ]
 }
