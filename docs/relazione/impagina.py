@@ -221,6 +221,29 @@ def sezioni(md: str) -> dict[str, list[str]]:
     return out
 
 
+def numera_pagine(doc: Document) -> None:
+    """Numero di pagina centrato nel piè di pagina (campo PAGE, aggiornato da Word/LibreOffice)."""
+    piedi = [piede for sezione in doc.sections for piede in (sezione.footer, sezione.even_page_footer)]  # il template distingue pari e dispari
+    for piede in piedi:
+        piede.is_linked_to_previous = False
+        p = piede.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p.add_run()
+        run.font.size = Pt(10)
+        for tipo, testo in (("begin", None), (None, " PAGE "), ("separate", None), (None, "1"), ("end", None)):
+            if tipo:
+                el = OxmlElement("w:fldChar")
+                el.set(qn("w:fldCharType"), tipo)
+            elif testo.strip() == "PAGE":
+                el = OxmlElement("w:instrText")
+                el.set(qn("xml:space"), "preserve")
+                el.text = testo
+            else:
+                el = OxmlElement("w:t")
+                el.text = testo
+            run._element.append(el)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--template", default=str(QUI.parents[2] / "PW26_template.docx"))
@@ -267,6 +290,7 @@ def main() -> None:
     proprieta.title = "Project Work PW 26"
     proprieta.created = proprieta.created if proprieta.author == AUTORE and proprieta.created.year >= 2026 else adesso
     proprieta.modified = adesso
+    numera_pagine(doc)
     doc.save(a.uscita)
     parole = sum(len(re.sub(r"```.*?```", "", "\n".join(sez[t]), flags=re.S).split()) for t in list(SEZIONI) + CODA)
     print(f"scritto {a.uscita} · circa {parole:,} parole (esclusi codice e frontespizio)")
