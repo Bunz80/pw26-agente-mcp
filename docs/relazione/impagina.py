@@ -1,7 +1,8 @@
-"""Impagina docs/relazione/relazione.md nel template ufficiale del Project Work (PW26_template.docx).
+"""Impagina docs/relazione/relazione_revisionata.md (o --sorgente) nel template ufficiale del Project Work (PW26_template.docx).
 
 Uso:  uv run --with python-docx python docs/relazione/impagina.py [--template ../PW26_template.docx] [--sorgente F.md --uscita F.docx]
 Output: docs/relazione/PW26_relazione.docx (i segnaposto ⟦...⟧ restano evidenziati in giallo).
+PDF:    soffice --headless --convert-to pdf docs/relazione/PW26_relazione.docx --outdir docs/relazione
 
 Gestisce il sottoinsieme di Markdown usato nella relazione: titoli ###, paragrafi, elenchi puntati e numerati (anche
 annidati), tabelle, blocchi di codice, immagini (si usa il .png accanto a un .svg), grassetto, corsivo e `codice`.
@@ -118,7 +119,7 @@ def blocchi(righe: list[str]) -> list[tuple[str, object]]:
             i += 1
         elif re.match(r"\s*(- |\d+\. )", r):
             voci = []
-            while i < len(righe) and (re.match(r"\s*(- |\d+\. )", righe[i]) or (righe[i].startswith("   ") and righe[i].strip())
+            while i < len(righe) and (re.match(r"\s*(- |\d+\. )", righe[i]) or (righe[i].startswith("  ") and righe[i].strip())
                                       or (not righe[i].strip() and i + 1 < len(righe) and re.match(r"\s+(- |\d+\. )|\s{3}\S", righe[i + 1]))):
                 x = righe[i]
                 if not x.strip():
@@ -223,7 +224,7 @@ def sezioni(md: str) -> dict[str, list[str]]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--template", default=str(QUI.parents[2] / "PW26_template.docx"))
-    ap.add_argument("--sorgente", default=str(QUI / "relazione.md"))
+    ap.add_argument("--sorgente", default=str(QUI / "relazione_revisionata.md"))
     ap.add_argument("--uscita", default=str(QUI / "PW26_relazione.docx"))
     a = ap.parse_args()
     sez = sezioni(Path(a.sorgente).read_text(encoding="utf-8"))
