@@ -47,12 +47,25 @@ uv run pytest -q                              # test
 ```bash
 uv run python -m pw26.mcp_server.server                          # stdio (per client MCP locali)
 uv run python -m pw26.mcp_server.server --http --porta 8765      # HTTP su http://127.0.0.1:8765/mcp
-uv run python -m pw26.mcp_server.server --http --host 0.0.0.0    # server dimostrativo in rete (solo DB sintetico!)
+uv run python -m pw26.mcp_server.server --http --host 0.0.0.0 --sola-lettura   # server dimostrativo in rete (solo DB sintetico!)
 uv run python -m pw26.mcp_server.documenta                       # rigenera docs/tool.md dagli schemi reali
 ```
 
-7 tool (5 di lettura, 2 di scrittura con `destructive_hint`): vedi [`docs/tool.md`](docs/tool.md).
+7 tool (5 di lettura, 2 di scrittura eseguiti solo dopo la conferma dell'operatore): vedi [`docs/tool.md`](docs/tool.md).
 La logica di dominio è in `src/pw26/backend/servizi.py`, indipendente dal protocollo; il server MCP è un adattatore sottile.
+Il modello non accede mai alla base dati: può solo invocare questi tool.
+
+**Sicurezza del server HTTP.** Il server non ha autenticazione e la conferma umana sta nell'harness, non nel server:
+un client MCP qualsiasi che raggiunge la porta può invocare i tool di scrittura. Per questo in HTTP ascolta di default
+solo su `127.0.0.1`; in rete va usato solo con dati sintetici e preferibilmente con `--sola-lettura`. Un'installazione
+aziendale richiede autenticazione e autorizzazione per operatore sul server, TLS e conferme verificate lato server
+(vedi [`docs/revisione-tecnica.md`](docs/revisione-tecnica.md)).
+
+**Annullamento.** `annulla_prenotazione` non cancella nulla: come nel gestionale di riferimento registra uno storno
+contabile, cioè una prenotazione collegata (`id_prenotazione_master`) con le stesse righe a quantità negativa, causale
+di annullamento e importi originari; se la prenotazione era pagata lo storno porta un pagamento negativo (somma da
+restituire). Il rimborso al cliente è un'operazione separata, non eseguita dall'agente. Tutto avviene in una
+transazione SQLite `BEGIN IMMEDIATE`, che impedisce doppi storni e overbooking con richieste concorrenti.
 
 ### Agente
 
@@ -71,7 +84,7 @@ registrato solo nel log), `PW26_DB` (base dati alternativa). Per i modelli Qwen3
 |---|---|
 | Ciclo agentico scritto a mano, max iterazioni, arresti espliciti | `harness/agente.py` (`risposta_finale`, `max_iterazioni`, `troppi_errori`, `errore_modello`) |
 | Tool inesistenti, falliti, parametri non validi | `Agente._esegui_tool` → errore restituito al modello per l'autocorrezione |
-| Conferma prima delle scritture (human-in-the-loop) | tool con `destructive_hint` → callback `conferma` |
+| Conferma prima delle scritture (human-in-the-loop) | ogni tool non dichiarato `read_only_hint` → callback `conferma`; si eseguono i parametri confermati, le scritture identiche già eseguite sono rifiutate |
 | Log strutturato con token | `harness/registro.py` → `logs/<sessione>.jsonl` |
 | Astrazione dal fornitore | `harness/modello.py`: `OllamaFornitore`, `OpenAICompatibileFornitore`, `FintoFornitore` (test) |
 
@@ -81,19 +94,26 @@ incoerenze (`verifica_risposta`): azioni dichiarate ma non eseguite, orari assen
 ### Scenari di test
 
 ```bash
-uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b            # 14 scenari, ~1 minuto
+uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b            # 15 scenari, qualche minuto
 uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b --solo S04,S05
+uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b --etichetta revisione   # non sovrascrive le esecuzioni precedenti
 ```
 
 Ogni scenario parte da una copia pulita della base dati; le verifiche automatiche controllano tool usati, risposta e
 stato del DB. Risultati in `docs/risultati/` (esecuzione iniziale `*_prima.*` ed esecuzione dopo le correzioni), log
 JSONL per scenario in `logs/scenari/`.
 
-| Esecuzione | Superati | Parziali | Falliti |
-|---|---|---|---|
-| qwen3:1.7b, iniziale | 8 | 5 | 1 |
-| qwen3:1.7b, dopo le correzioni | 9 | 4 | 1 |
-| qwen3:4b-instruct, controlli estesi | 11 | 2 | 1 |
+| Esecuzione | Scenari | Superati | Parziali | Falliti |
+|---|---|---|---|---|
+| qwen3:1.7b, iniziale | 14 | 8 | 5 | 1 |
+| qwen3:1.7b, dopo le correzioni | 14 | 9 | 4 | 1 |
+| qwen3:4b-instruct, controlli estesi | 14 | 11 | 2 | 1 |
+| qwen3:1.7b, revisione delle logiche di annullamento | 15 | 10 | 5 | 0 |
+| qwen3:4b-instruct, revisione delle logiche di annullamento | 15 | 12 | 2 | 1 |
+
+Le ultime due righe (file `*_revisione.md`) sono successive allo storno contabile e al nuovo scenario S15; le
+precedenti restano come storico. Una sola esecuzione per modello: il confronto è indicativo (vedi
+[`docs/revisione-tecnica.md`](docs/revisione-tecnica.md)).
 
 ### Dati
 
@@ -104,7 +124,7 @@ JSONL per scenario in `logs/scenari/`.
 | Prezzi | Medie aggregate perturbate ±8% e arrotondate (`data/calibrazione.json`) |
 | Clienti, targhe, prenotazioni, biglietti, pagamenti | **Generati** con Faker, calibrati solo su quote percentuali aggregate |
 
-Il generatore rispetta i vincoli della biglietteria di riferimento: biglietti vendibili = listino della corsa ∩ configurazione nave, capacità per sezione, totale pagamento = somma righe, biglietti emessi solo per corse già partite.
+Il generatore rispetta i vincoli della biglietteria di riferimento: biglietti vendibili = listino della corsa ∩ configurazione nave, capacità per sezione, totale pagamento = somma righe, biglietti emessi solo per corse già partite, prenotazioni in attesa di pagamento (stato 1) con pagamento non concluso. Un piccolo campione dimostrativo (non calibrato) di prenotazioni confermate e non emesse viene annullato con la stessa funzione del dominio, così gli storni sono coerenti per costruzione.
 
 ## Documentazione e relazione
 
@@ -113,7 +133,8 @@ Il generatore rispetta i vincoli della biglietteria di riferimento: biglietti ve
 | Documentazione dei tool (schemi, esempi reali) | [`docs/tool.md`](docs/tool.md) |
 | Diagrammi UML ed ER (Mermaid, SVG, PNG) | [`docs/diagrammi/`](docs/diagrammi/diagrammi.md) |
 | Screenshot della CLI con i log delle sessioni | [`docs/screenshot/`](docs/screenshot) |
-| Relazione (sorgente) | [`docs/relazione/relazione.md`](docs/relazione/relazione.md) |
+| Relazione (sorgente) | [`docs/relazione/relazione.md`](docs/relazione/relazione.md) (originale), [`docs/relazione/relazione_revisionata.md`](docs/relazione/relazione_revisionata.md) (in revisione) |
+| Revisione tecnica e funzionale | [`docs/revisione-tecnica.md`](docs/revisione-tecnica.md) |
 | Relazione impaginata nel template ufficiale | `docs/relazione/PW26_relazione.docx` |
 
 ```bash

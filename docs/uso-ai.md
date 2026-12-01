@@ -27,3 +27,12 @@ testo e ha verificato ogni dato numerico.
 
 Ogni affermazione quantitativa del rapporto (token, tempi, esiti) proviene dai file in `docs/risultati/` e
 `logs/scenari/`, generati dall'esecuzione reale degli scenari, e non da stime dell'assistente.
+
+## Revisione tecnica (dicembre 2026)
+
+La revisione delle logiche di annullamento, disponibilità e conferma (`docs/revisione-tecnica.md`) è stata svolta con lo
+stesso assistente. L'assistente ha confrontato il prototipo con la documentazione, il codice e query aggregate in sola
+lettura sul gestionale di riferimento, ha proposto e implementato le correzioni con i relativi test e ha rieseguito gli
+scenari. Le regole del gestionale reale sono riportate solo in forma concettuale; le scelte che si discostano sono
+dichiarate come da confermare. Lo studente ha definito i requisiti della revisione e ne valida le scelte prima del
+merge.

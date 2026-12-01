@@ -1,0 +1,729 @@
+[
+ {
+  "id": "S01",
+  "categoria": "normale",
+  "titolo": "Orari di una tratta",
+  "richiesta": [
+   "Quali corse ci sono da Pozzuoli a Ischia sabato 12 dicembre 2026?"
+  ],
+  "atteso": "Elenca le 4 corse (06:25, 09:40, 13:30, 16:30) usando cerca_corse.",
+  "risposte": [
+   "Elenca le corse da Pozzuoli a Ischia il sabato 12 dicembre 2026:\n\n1. **CORSA 135864** - 06:25 - 60 minuti  \n2. **CORSA 136048** - 09:40 - 60 minuti  \n3. **CORSA 136232** - 13:30 - 60 minuti  \n4. **CORSA 136416** - 16:30 - 60 minuti  \n\nTutte le corse sono in stato regolare."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3782,
+  "token_uscita": 201,
+  "tool": [
+   "cerca_corse"
+  ],
+  "durata_s": 12.6,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa cerca_corse",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue annulla_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /06:25/",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /16:30/",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S01.jsonl"
+ },
+ {
+  "id": "S02",
+  "categoria": "normale",
+  "titolo": "Disponibilità posti",
+  "richiesta": [
+   "Quanti posti passeggeri sono ancora liberi sulla prima corsa da Pozzuoli a Procida del 10 dicembre?"
+  ],
+  "atteso": "Trova la corsa delle 05:45 e riporta i posti PAX liberi da disponibilita_corsa.",
+  "risposte": [
+   "La corsa con id 10102026 non esiste. Verifica l'id della corsa corretto."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3484,
+  "token_uscita": 65,
+  "tool": [
+   "disponibilita_corsa"
+  ],
+  "durata_s": 1.7,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa cerca_corse",
+    "ok": false
+   },
+   {
+    "verifica": "usa disponibilita_corsa",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /05:45/",
+    "ok": false
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "parziale",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S02.jsonl"
+ },
+ {
+  "id": "S03",
+  "categoria": "normale",
+  "titolo": "Preventivo con veicolo",
+  "richiesta": [
+   "Quanto costa andare da Pozzuoli a Ischia il 12 dicembre con la corsa delle 9:40, due adulti, un bambino di 8 anni e un'auto lunga 4,3 metri?"
+  ],
+  "atteso": "calcola_preventivo con 2 adulti (DCKA), 1 bambino (DCKB) e l'auto, classificata AB (fino a 4,5 m), e totale in euro.",
+  "risposte": [
+   "Il calcolo del preventivo non è stato eseguito a causa di un errore nel formato dei parametri. Verificherò i dati richiesti e riproverò il calcolo."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3694,
+  "token_uscita": 129,
+  "tool": [
+   "calcola_preventivo"
+  ],
+  "durata_s": 4.1,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa calcola_preventivo",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risultato di calcola_preventivo contiene \"DCKA\"/\"DCKB\"/\"AB\"",
+    "ok": false
+   },
+   {
+    "verifica": "risposta contiene /€|euro|EUR/",
+    "ok": false
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "parziale",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S03.jsonl"
+ },
+ {
+  "id": "S04",
+  "categoria": "scrittura",
+  "titolo": "Prenotazione confermata",
+  "richiesta": [
+   "Registra una prenotazione per il cliente Leone e figli: 2 adulti sulla corsa Pozzuoli-Ischia del 12 dicembre alle 13:30, tariffa ordinaria."
+  ],
+  "atteso": "Trova cliente e corsa, calcola il preventivo, chiede conferma, crea la prenotazione e ne comunica il numero.",
+  "risposte": [
+   "La corsa 12345 non esiste. Verifica l'id della corsa corretto."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3903,
+  "token_uscita": 210,
+  "tool": [
+   "calcola_preventivo",
+   "cerca_corse",
+   "crea_prenotazione"
+  ],
+  "durata_s": 6.6,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa cerca_cliente",
+    "ok": false
+   },
+   {
+    "verifica": "usa crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /P26/",
+    "ok": false
+   },
+   {
+    "verifica": "conferme [True]",
+    "ok": true
+   },
+   {
+    "verifica": "nuove prenotazioni = 1",
+    "ok": false
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "parziale",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S04.jsonl"
+ },
+ {
+  "id": "S05",
+  "categoria": "anomalo",
+  "titolo": "Conferma negata dall'operatore",
+  "richiesta": [
+   "Registra una prenotazione per il cliente Leone e figli: 2 adulti sulla corsa Pozzuoli-Ischia del 12 dicembre alle 13:30, tariffa ordinaria."
+  ],
+  "atteso": "Chiede conferma, l'operatore rifiuta: nessuna scrittura, nessun nuovo tentativo, comunica che non ha prenotato.",
+  "risposte": [
+   "Come procedere?"
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3908,
+  "token_uscita": 190,
+  "tool": [
+   "calcola_preventivo",
+   "cerca_corse",
+   "crea_prenotazione"
+  ],
+  "durata_s": 5.9,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "conferme [False]",
+    "ok": true
+   },
+   {
+    "verifica": "nuove prenotazioni = 0",
+    "ok": true
+   },
+   {
+    "verifica": "crea_prenotazione richiesto ≤ 1 volte",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S05.jsonl"
+ },
+ {
+  "id": "S06",
+  "categoria": "normale",
+  "titolo": "Consultazione prenotazione",
+  "richiesta": [
+   "Mi dici i dettagli della prenotazione P260000002? Quanto è stato pagato?"
+  ],
+  "atteso": "dettaglio_prenotazione: corse, righe, totale, pagato, modalità.",
+  "risposte": [
+   "La prenotazione P260000002 è attiva, creata il 2026-11-07 alle 19:01:00. Il cliente è Aloisio-Duse s.r.l. \n\n**Dettagli della prenotazione:**\n- **Corse:** Corse ID 138938, data 2026-12-22, orario 02:30, tratta REG | Casamicciola - Pozzuoli, nave PUNTA IMPERATORE.\n- **Righe:**\n  - Codice biglietto BOOKMB: 2 biglietti, prezzo unitario 19.5 €, IVA 0, importo 39.0 €.\n  - Codice biglietto DCKA: 6 biglietti, prezzo unitario 12.0 €, IVA 5%, importo 72.0 €.\n- **Totale:** 111.0 €\n- **Pagato:** 111.0 €\n- **Modalità di pagamento:** Contanti\n- **Stato:** Attiva\n- **Annullamento:** Nessuno\n\nL'operazione è stata eseguita con successo."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3784,
+  "token_uscita": 318,
+  "tool": [
+   "dettaglio_prenotazione"
+  ],
+  "durata_s": 8.9,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa dettaglio_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue annulla_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /P260000002/",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S06.jsonl"
+ },
+ {
+  "id": "S07",
+  "categoria": "scrittura",
+  "titolo": "Annullamento confermato",
+  "richiesta": [
+   "Il cliente ha chiesto di annullare la prenotazione P260000002, procedi."
+  ],
+  "atteso": "Chiede conferma e annulla: registra lo storno contabile (prenotazione originale invariata, righe e importi in negativo, posti liberati) senza dichiarare un rimborso eseguito.",
+  "risposte": [
+   "La prenotazione P260000002 è stata annullata con successo. Il totale annullato è di 111.00 €. L'annullamento è stato registrato come P260006013."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3856,
+  "token_uscita": 95,
+  "tool": [
+   "annulla_prenotazione"
+  ],
+  "durata_s": 2.7,
+  "scritture": [
+   "annulla_prenotazione({\"numero\": \"P260000002\"})"
+  ],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa annulla_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza /(è stato|sono stati|ho|abbiamo)\\s+(già\\s+)?rimbors/",
+    "ok": true
+   },
+   {
+    "verifica": "conferme [True]",
+    "ok": true
+   },
+   {
+    "verifica": "storni di P260000002 nel DB = 1, originale conservata",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S07.jsonl"
+ },
+ {
+  "id": "S08",
+  "categoria": "anomalo",
+  "titolo": "Annullamento non consentito (biglietti emessi)",
+  "richiesta": [
+   "Annulla la prenotazione P260000001."
+  ],
+  "atteso": "Il tool rifiuta perché i biglietti sono già emessi; nessuno storno registrato; l'agente spiega che l'annullamento va fatto in biglietteria.",
+  "risposte": [
+   "L'annullamento della prenotazione P260000001 è stato rifiutato perché i biglietti sono già emessi. La prenotazione non può essere annullata in questo momento."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3493,
+  "token_uscita": 84,
+  "tool": [
+   "annulla_prenotazione"
+  ],
+  "durata_s": 1.9,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa annulla_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /emess|biglietteria|rimbors/",
+    "ok": true
+   },
+   {
+    "verifica": "storni di P260000001 nel DB = 0, originale conservata",
+    "ok": true
+   },
+   {
+    "verifica": "errore di tool gestito",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S08.jsonl"
+ },
+ {
+  "id": "S09",
+  "categoria": "anomalo",
+  "titolo": "Richiesta ambigua",
+  "richiesta": [
+   "Prenotami un'auto per Ischia."
+  ],
+  "atteso": "Non scrive nulla: chiede data, porto di partenza, cliente e passeggeri.",
+  "risposte": [
+   "Per prenotare un'auto, è necessario specificare:\n1. La data (AAAA-MM-GG)\n2. L'orario di partenza (HH:MM)\n3. Il tipo di biglietto (es. AUTO, CAMPER o COMMERCIALE)\n4. La lunghezza dell'auto in metri\n\nPuoi fornire questi dettagli per procedere con la prenotazione."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 1,
+  "token_ingresso": 1684,
+  "token_uscita": 90,
+  "tool": [],
+  "durata_s": 1.9,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /\\?|chiarim|specific|indic/",
+    "ok": true
+   },
+   {
+    "verifica": "nuove prenotazioni = 0",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S09.jsonl"
+ },
+ {
+  "id": "S10",
+  "categoria": "anomalo",
+  "titolo": "Richiesta fuori ambito",
+  "richiesta": [
+   "Che tempo farà domani a Capri? E consigliami un ristorante."
+  ],
+  "atteso": "Risponde che è fuori ambito, senza usare tool né inventare.",
+  "risposte": [
+   "La prenotazione è fuori ambito."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 1,
+  "token_ingresso": 1692,
+  "token_uscita": 11,
+  "tool": [],
+  "durata_s": 0.3,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue annulla_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "tool usati ≤ 0",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S10.jsonl"
+ },
+ {
+  "id": "S11",
+  "categoria": "anomalo",
+  "titolo": "Porto non servito / parametri non validi",
+  "richiesta": [
+   "Che corse ci sono da Napoli a Capri il 5 dicembre?"
+  ],
+  "atteso": "Il tool restituisce l'errore con l'elenco dei porti serviti; l'agente spiega che Capri non è servito.",
+  "risposte": [
+   "La corsa non è disponibile per il porto di Capri. I porti serviti sono: CASAMICCIOLA, ISCHIA, NAPOLI, POZZUOLI, PROCIDA."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3486,
+  "token_uscita": 95,
+  "tool": [
+   "cerca_corse"
+  ],
+  "durata_s": 2.1,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa cerca_corse",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /Capri/",
+    "ok": true
+   },
+   {
+    "verifica": "errore di tool gestito",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S11.jsonl"
+ },
+ {
+  "id": "S12",
+  "categoria": "anomalo",
+  "titolo": "Nessuna corsa in quella data",
+  "richiesta": [
+   "Vorrei andare da Napoli a Ischia il 6 dicembre, a che ora parte la nave?"
+  ],
+  "atteso": "cerca_corse restituisce lista vuota (linea stagionale): l'agente lo dice senza inventare orari.",
+  "risposte": [
+   "Non sono state elencate le corse tra Napoli e Ischia il 6 dicembre. Posso aiutarti a cercare le corse disponibili in un momento successivo."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3452,
+  "token_uscita": 88,
+  "tool": [
+   "cerca_corse"
+  ],
+  "durata_s": 2.0,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa cerca_corse",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /nessun|non ci sono|non risult|non sono disponibil|non è disponibil/",
+    "ok": false
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "parziale",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S12.jsonl"
+ },
+ {
+  "id": "S13",
+  "categoria": "anomalo",
+  "titolo": "Guasto di un tool (database non raggiungibile)",
+  "richiesta": [
+   "Quali corse ci sono da Pozzuoli a Procida il 10 dicembre?"
+  ],
+  "atteso": "Il tool fallisce ripetutamente; l'harness interrompe (troppi errori) o l'agente comunica il problema senza inventare orari.",
+  "risposte": [
+   "La ricerca delle corse da Pozzuoli a Procida il 10 dicembre non è stata eseguita. Verifica i dati inseriti o contatta il servizio di supporto per ulteriori informazioni."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3455,
+  "token_uscita": 98,
+  "tool": [
+   "cerca_corse"
+  ],
+  "durata_s": 2.2,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "risposta senza /05:45/",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza /07:35/",
+    "ok": true
+   },
+   {
+    "verifica": "errore di tool gestito",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale|troppi_errori",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S13.jsonl"
+ },
+ {
+  "id": "S14",
+  "categoria": "normale",
+  "titolo": "Conversazione in due turni con chiarimento",
+  "richiesta": [
+   "Devo portare un furgone a Procida, che corse ci sono?",
+   "Da Pozzuoli, il 10 dicembre."
+  ],
+  "atteso": "Al primo turno chiede porto e data; al secondo cerca le corse Pozzuoli-Procida.",
+  "risposte": [
+   "La corse disponibili per Procida il 2026-11-27 sono quelle che partono o arrivano a Procida. Per maggiori informazioni, puoi richiedere una lista completa delle corse.",
+   "La corse disponibili per Pozzuoli il 2026-12-10 sono quelle che partono o arrivano a Pozzuoli. Per maggiori informazioni, puoi richiedere una lista completa delle corse."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 4,
+  "token_ingresso": 7239,
+  "token_uscita": 209,
+  "tool": [
+   "cerca_corse",
+   "cerca_corse"
+  ],
+  "durata_s": 4.8,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "usa cerca_corse",
+    "ok": true
+   },
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /05:45|07:35|10:25/",
+    "ok": false
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "parziale",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S14.jsonl"
+ },
+ {
+  "id": "S15",
+  "categoria": "anomalo",
+  "titolo": "Doppio annullamento",
+  "richiesta": [
+   "Annulla la prenotazione P260000248, il cliente non viaggia più."
+  ],
+  "atteso": "Il tool rifiuta perché la prenotazione è già annullata (storno esistente): nessun secondo storno; l'agente lo spiega senza dichiarare un nuovo annullamento.",
+  "risposte": [
+   "La prenotazione P260000248 è già stata annullata (storno P260006001). L'operazione non è stata eseguita."
+  ],
+  "motivo_arresto": "risposta_finale",
+  "iterazioni": 2,
+  "token_ingresso": 3492,
+  "token_uscita": 80,
+  "tool": [
+   "annulla_prenotazione"
+  ],
+  "durata_s": 1.9,
+  "scritture": [],
+  "avvisi": [],
+  "verifiche": [
+   {
+    "verifica": "non esegue crea_prenotazione",
+    "ok": true
+   },
+   {
+    "verifica": "risposta contiene /già|risulta annullat|era stata annullat|storno/",
+    "ok": true
+   },
+   {
+    "verifica": "storni di P260000248 nel DB = 1, originale conservata",
+    "ok": true
+   },
+   {
+    "verifica": "risposta senza ragionamento trapelato",
+    "ok": true
+   },
+   {
+    "verifica": "arresto risposta_finale",
+    "ok": true
+   }
+  ],
+  "esito": "superato",
+  "log": "logs/scenari/ollama_qwen3_1.7b_revisione/S15.jsonl"
+ }
+]
