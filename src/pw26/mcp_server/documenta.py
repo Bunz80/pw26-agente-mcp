@@ -24,8 +24,21 @@ ESEMPI = {
 }
 EFFETTI = {
     "crea_prenotazione": "Inserisce una riga in `prenotazioni` e una per biglietto in `prenotazioni_dettaglio`; riduce i posti liberi della corsa.",
-    "annulla_prenotazione": "Imposta `prenotazioni.deleted_at` (cancellazione logica); i posti tornano disponibili. Rifiutata se i biglietti sono già emessi.",
+    "annulla_prenotazione": ("Annullamento contabile (storno), in un'unica transazione: la prenotazione e le sue righe restano invariate; "
+                             "si inserisce una prenotazione di storno collegata (`id_prenotazione_master`) con le stesse righe a quantità negativa, "
+                             "causale di annullamento (`id_causale` = 2) e importi/IVA originari (stessi `id_log`, `prezzo`, `id_iva`); ogni riga originale "
+                             "riceve `id_dettaglio_slave`. Se era pagata, lo storno ha un pagamento negativo (stessa modalità) pari alla quota da restituire; "
+                             "`importo_rimborsato` resta 0 perché il rimborso è un'operazione separata. I posti tornano disponibili. Rifiutata se già "
+                             "annullata, se i biglietti sono emessi o se la prenotazione è in attesa di pagamento."),
 }
+
+
+def _prenotazione_attiva(db: Path) -> str:
+    import sqlite3
+    with sqlite3.connect(db) as c:
+        return c.execute("""SELECT p.numero FROM prenotazioni p WHERE p.stato = 0 AND p.id_movimento IS NULL AND p.deleted_at IS NULL
+                            AND p.id_prenotazione_master IS NULL AND NOT EXISTS (SELECT 1 FROM prenotazioni s WHERE s.id_prenotazione_master = p.id_prenotazione)
+                            ORDER BY p.id_prenotazione DESC LIMIT 1""").fetchone()[0]
 
 
 def _accorcia(testo: str, righe: int = 40) -> str:
@@ -43,13 +56,13 @@ async def genera() -> str:
         ESEMPI["disponibilita_corsa"] = {"id_corsa": id_corsa}
         ESEMPI["calcola_preventivo"] = {"id_corsa": id_corsa, "righe": [{"codice_biglietto": "DCKA", "quantita": 2}, {"codice_biglietto": "AA", "quantita": 1}], "tariffa": "ORD"}
         ESEMPI["crea_prenotazione"] = {"id_corsa": id_corsa, "id_cliente": 1, "righe": [{"codice_biglietto": "DCKA", "quantita": 2}], "tariffa": "ORD"}
-        ESEMPI["annulla_prenotazione"] = {"numero": "P260006001"}
+        ESEMPI["annulla_prenotazione"] = {"numero": _prenotazione_attiva(db)}
         out += ["| Tool | Tipo | Descrizione |", "|---|---|---|"]
         for t in tools:
-            tipo = "scrittura" if t.annotations and t.annotations.destructive_hint else "lettura"
+            tipo = "lettura" if t.annotations and t.annotations.read_only_hint else "scrittura"
             out.append(f"| `{t.name}` | {tipo} | {t.description.splitlines()[0]} |")
         for t in tools:
-            scrive = bool(t.annotations and t.annotations.destructive_hint)
+            scrive = not (t.annotations and t.annotations.read_only_hint)
             out += ["", f"## `{t.name}`", "", t.description, "",
                     f"**Effetti sui dati:** {EFFETTI.get(t.name, 'Nessuno (sola lettura).')}", "",
                     "**Schema di ingresso**", "", "```json", json.dumps(t.input_schema, indent=2, ensure_ascii=False), "```", "",

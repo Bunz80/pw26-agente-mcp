@@ -4,8 +4,14 @@ Avvio (stdio):   uv run python -m pw26.mcp_server.server
 Avvio (HTTP):    uv run python -m pw26.mcp_server.server --http --porta 8765
 Base dati:       variabile PW26_DB (default data/golfo.db)
 
-Annotazioni MCP: i tool di sola lettura hanno read_only_hint=True; quelli che
-scrivono hanno destructive_hint=True e l'harness chiede conferma all'utente.
+Annotazioni MCP: i tool di sola lettura hanno read_only_hint=True; quelli che scrivono read_only_hint=False
+(crea_prenotazione aggiunge dati, annulla_prenotazione registra uno storno: destructive_hint=True). L'harness
+chiede conferma all'operatore per ogni tool non dichiarato di sola lettura.
+
+Sicurezza: il server non ha autenticazione. In stdio è un processo figlio del client; in HTTP ascolta di
+default solo su 127.0.0.1. Esporlo in rete (--host 0.0.0.0) è ammesso solo come dimostrazione su dati
+sintetici, preferibilmente con --sola-lettura: la conferma umana è nell'harness, non nel server, quindi
+un client MCP qualsiasi potrebbe invocare i tool di scrittura senza conferma.
 """
 
 from __future__ import annotations
@@ -25,13 +31,17 @@ from pw26.backend.servizi import Biglietteria, ErroreDominio, Cliente, Corsa, Pr
 
 RADICE = Path(__file__).resolve().parents[3]
 LETTURA = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
-SCRITTURA = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False)
+# crea: aggiunge una prenotazione (non modifica dati esistenti); ripeterla ne crea un'altra
+CREAZIONE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
+# annulla: cambia lo stato contabile di una prenotazione esistente; ripeterla non ha altri effetti (doppio storno impedito)
+ANNULLAMENTO = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False)
 F = TypeVar("F", bound=Callable[..., Any])
 
 
 
-def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None = None) -> MCPServer:
-    """guasti: nomi dei tool da far fallire (simulazione di un guasto infrastrutturale per i test)."""
+def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None = None, sola_lettura: bool = False) -> MCPServer:
+    """guasti: nomi dei tool da far fallire (simulazione di un guasto infrastrutturale per i test).
+    sola_lettura: non registra i tool di scrittura (esposizione in rete del server dimostrativo)."""
     b = Biglietteria(percorso_db or os.environ.get("PW26_DB", RADICE / "data" / "golfo.db"))
     guasti = guasti if guasti is not None else set(filter(None, os.environ.get("PW26_GUASTI", "").split(",")))
 
@@ -58,7 +68,8 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
             "Flusso tipico: cerca_corse → disponibilita_corsa → calcola_preventivo → cerca_cliente → crea_prenotazione. "
             "Date nel formato AAAA-MM-GG. Codici biglietto principali: DCKA adulto, DCKB bambino 4-12, DCKI infant 0-4, "
             "DCKV conducente veicolo. Per i veicoli usare AUTO, CAMPER o COMMERCIALE con lunghezza_m: il codice di listino lo sceglie il sistema. "
-            "Tariffe: ORD ordinaria, RES residente."
+            "Tariffe: ORD ordinaria, RES residente. L'annullamento non cancella la prenotazione: registra uno storno contabile "
+            "(stesse righe e importi in negativo); il rimborso al cliente è un'operazione separata della biglietteria."
         ),
     )
 
@@ -92,16 +103,19 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
         """Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, totale, pagato e stato."""
         return b.dettaglio_prenotazione(numero)
 
-    @mcp.tool(annotations=SCRITTURA)
+    if sola_lettura:
+        return mcp
+
+    @mcp.tool(annotations=CREAZIONE)
     @dominio
     def crea_prenotazione(id_corsa: int, id_cliente: int, righe: list[RigaRichiesta], tariffa: str = "ORD") -> Prenotazione:
-        """SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capacità della nave."""
+        """SCRITTURA. Registra una nuova prenotazione (da pagare) dopo aver verificato listino, configurazione della nave e posti liberi."""
         return b.crea_prenotazione(id_corsa, id_cliente, righe, tariffa)
 
-    @mcp.tool(annotations=SCRITTURA)
+    @mcp.tool(annotations=ANNULLAMENTO)
     @dominio
     def annulla_prenotazione(numero: str) -> Prenotazione:
-        """SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il record resta, con data di annullamento)."""
+        """SCRITTURA. Annulla una prenotazione confermata e non ancora emessa con uno storno contabile: la prenotazione resta invariata, viene registrato un documento di storno con le stesse righe e gli importi originari in negativo e i posti tornano liberi. Non esegue rimborsi: la quota pagata risulta da restituire e il rimborso lo gestisce la biglietteria."""
         return b.annulla_prenotazione(numero)
 
     return mcp
@@ -112,8 +126,12 @@ def main() -> None:
     ap.add_argument("--http", action="store_true", help="usa il trasporto streamable-http invece di stdio")
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 per esporlo in rete (server dimostrativo)")
     ap.add_argument("--porta", type=int, default=8765)
+    ap.add_argument("--sola-lettura", action="store_true", help="espone solo i tool di lettura")
     a = ap.parse_args()
-    server = crea_server()
+    server = crea_server(sola_lettura=a.sola_lettura)
+    if a.http and a.host not in ("127.0.0.1", "localhost", "::1") and not a.sola_lettura:
+        print("ATTENZIONE: server senza autenticazione esposto in rete con i tool di scrittura attivi. "
+              "Usare solo con dati sintetici in una rete di prova (oppure --sola-lettura).")
     if a.http:
         server.run("streamable-http", host=a.host, port=a.porta)
     else:

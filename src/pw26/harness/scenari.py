@@ -1,7 +1,8 @@
 """Esegue gli scenari di test (scenari/scenari.json) con un modello reale e produce il resoconto.
 
-Uso:  uv run python -m pw26.harness.scenari --modello ollama:qwen3:8b [--solo S01,S04]
-Output: docs/risultati/<modello>.md e .json, log JSONL per scenario in logs/scenari/<modello>/.
+Uso:  uv run python -m pw26.harness.scenari --modello ollama:qwen3:8b [--solo S01,S04] [--etichetta revisione]
+Output: docs/risultati/<modello>[_<etichetta>].md e .json, log JSONL per scenario in logs/scenari/<modello>[_<etichetta>]/.
+L'etichetta conserva le esecuzioni precedenti come storico invece di sovrascriverle.
 Ogni scenario parte da una copia pulita della base dati.
 """
 
@@ -38,9 +39,26 @@ def segnaposto(db: Path) -> dict[str, str]:
         cliente = c.execute("SELECT ragione_sociale FROM clienti WHERE id_cliente = 1").fetchone()[0]
         attiva = c.execute("""SELECT p.numero FROM prenotazioni p JOIN prenotazioni_dettaglio d ON d.id_prenotazione = p.id_prenotazione
                               JOIN corse co ON co.id_corsa = d.id_corsa WHERE p.id_movimento IS NULL AND p.deleted_at IS NULL
+                              AND p.stato = 0 AND p.id_prenotazione_master IS NULL
+                              AND NOT EXISTS (SELECT 1 FROM prenotazioni s WHERE s.id_prenotazione_master = p.id_prenotazione)
                               AND co.partenza_data > '2026-11-27' ORDER BY p.id_prenotazione LIMIT 1""").fetchone()[0]
         emessa = c.execute("SELECT numero FROM prenotazioni WHERE id_movimento IS NOT NULL ORDER BY id_prenotazione LIMIT 1").fetchone()[0]
-    return {"cliente": cliente, "prenotazione_attiva": attiva, "prenotazione_emessa": emessa}
+        annullata = c.execute("""SELECT m.numero FROM prenotazioni s JOIN prenotazioni m ON m.id_prenotazione = s.id_prenotazione_master
+                                 ORDER BY s.id_prenotazione LIMIT 1""").fetchone()[0]
+    return {"cliente": cliente, "prenotazione_attiva": attiva, "prenotazione_emessa": emessa, "prenotazione_annullata": annullata}
+
+
+def conta_originali(c: sqlite3.Connection) -> int:
+    """Prenotazioni vere e proprie, esclusi i documenti di storno."""
+    return c.execute("SELECT COUNT(*) FROM prenotazioni WHERE deleted_at IS NULL AND id_prenotazione_master IS NULL").fetchone()[0]
+
+
+def storni_di(c: sqlite3.Connection, numero: str) -> tuple[int, bool]:
+    """Numero di storni registrati per la prenotazione e se l'originale è rimasta intatta (non cancellata)."""
+    n = c.execute("""SELECT COUNT(*) FROM prenotazioni s JOIN prenotazioni m ON m.id_prenotazione = s.id_prenotazione_master
+                     WHERE m.numero = ? AND s.deleted_at IS NULL""", (numero,)).fetchone()[0]
+    intatta = c.execute("SELECT deleted_at IS NULL FROM prenotazioni WHERE numero = ?", (numero,)).fetchone()
+    return n, bool(intatta and intatta[0])
 
 
 def sostituisci(v: Any, s: dict[str, str]) -> Any:
@@ -79,12 +97,12 @@ def valuta(sc: dict[str, Any], esito: EsitoAgente, reg: Registro, db: Path, pren
     if "conferme" in v:
         out.append(("conferme " + str(v["conferme"]), [e["concessa"] for e in reg.di_tipo("conferma_utente")][:len(v["conferme"])] == v["conferme"]))
     with sqlite3.connect(db) as c:
-        dopo = c.execute("SELECT COUNT(*) FROM prenotazioni WHERE deleted_at IS NULL").fetchone()[0]
+        dopo = conta_originali(c)
         if "nuove_prenotazioni" in v:
             out.append((f"nuove prenotazioni = {v['nuove_prenotazioni']}", dopo - prenotazioni_prima == v["nuove_prenotazioni"]))
-        if "prenotazione_annullata" in v:
-            r = c.execute("SELECT deleted_at FROM prenotazioni WHERE numero = ?", (v["prenotazione_annullata"],)).fetchone()
-            out.append(("prenotazione annullata nel DB", bool(r and r[0])))
+        for numero, atteso in v.get("storni", {}).items():
+            n, intatta = storni_di(c, numero)
+            out.append((f"storni di {numero} nel DB = {atteso}, originale conservata", n == atteso and intatta))
     for t, n in v.get("max_chiamate", {}).items():
         out.append((f"{t} richiesto ≤ {n} volte", richiesti.count(t) <= n))
     if "max_tool_totali" in v:
@@ -103,7 +121,7 @@ async def esegui_scenario(sc: dict[str, Any], spec_modello: str, base: Path, car
         shutil.copy(base, db)
         sc = sostituisci(sc, segnaposto(db))
         with sqlite3.connect(db) as c:
-            prima = c.execute("SELECT COUNT(*) FROM prenotazioni WHERE deleted_at IS NULL").fetchone()[0]
+            prima = conta_originali(c)
         reg = Registro(cartella_log, id_sessione=sc["id"])
         if reg.percorso and reg.percorso.exists():
             reg.percorso.unlink()
@@ -155,7 +173,7 @@ async def principale(a: argparse.Namespace) -> None:
     scenari = json.loads(FILE_SCENARI.read_text(encoding="utf-8"))["scenari"]
     if a.solo:
         scenari = [s for s in scenari if s["id"] in a.solo.split(",")]
-    nome = a.modello.replace(":", "_").replace("/", "_")
+    nome = a.modello.replace(":", "_").replace("/", "_") + (f"_{a.etichetta}" if a.etichetta else "")
     cartella_log = RADICE / "logs" / "scenari" / nome
     base = RADICE / "data" / "golfo.db"
     risultati = []
@@ -177,6 +195,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Esegue gli scenari di test dell'agente")
     ap.add_argument("--modello", default="ollama:qwen3:8b")
     ap.add_argument("--solo", help="ID separati da virgola")
+    ap.add_argument("--etichetta", help="suffisso dei file di risultato e dei log (non sovrascrive le esecuzioni precedenti)")
     anyio.run(principale, ap.parse_args())
 
 
