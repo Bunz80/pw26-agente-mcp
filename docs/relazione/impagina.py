@@ -1,6 +1,6 @@
 """Impagina docs/relazione/relazione.md nel template ufficiale del Project Work (PW26_template.docx).
 
-Uso:  uv run --with python-docx python docs/relazione/impagina.py [--template ../PW26_template.docx]
+Uso:  uv run --with python-docx python docs/relazione/impagina.py [--template ../PW26_template.docx] [--sorgente F.md --uscita F.docx]
 Output: docs/relazione/PW26_relazione.docx (i segnaposto ⟦...⟧ restano evidenziati in giallo).
 
 Gestisce il sottoinsieme di Markdown usato nella relazione: titoli ###, paragrafi, elenchi puntati e numerati (anche
@@ -223,9 +223,10 @@ def sezioni(md: str) -> dict[str, list[str]]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--template", default=str(QUI.parents[2] / "PW26_template.docx"))
+    ap.add_argument("--sorgente", default=str(QUI / "relazione.md"))
     ap.add_argument("--uscita", default=str(QUI / "PW26_relazione.docx"))
     a = ap.parse_args()
-    sez = sezioni((QUI / "relazione.md").read_text(encoding="utf-8"))
+    sez = sezioni(Path(a.sorgente).read_text(encoding="utf-8"))
     doc = Document(a.template)
     tab = doc.tables[0]
 
