@@ -21,9 +21,9 @@ Occupandomi da diversi anni della gestione dei sistemi informatici aziendali, ho
 
 **Programmazione 2.** Ho utilizzato i principi della programmazione orientata agli oggetti per organizzare il codice e separare le diverse funzionalità. In particolare, la classe astratta `FornitoreModello` permette di utilizzare diversi modelli senza modificare il funzionamento dell'intero sistema, applicando i concetti di astrazione e polimorfismo.
 
-**Basi di dati.** Le conoscenze acquisite sono state fondamentali per la progettazione del database relazionale di 30 tabelle. Ho utilizzato il modello entità-relazione, le query SQL e le transazioni per garantire la corretta registrazione delle prenotazioni e l'integrità dei dati.
+**Basi di dati.** Le conoscenze acquisite sono state fondamentali per la progettazione del database relazionale di 32 tabelle. Ho utilizzato il modello entità-relazione, le query SQL e le transazioni per garantire la corretta registrazione delle prenotazioni e l'integrità dei dati.
 
-**Ingegneria del software.** Ho applicato le metodologie studiate per organizzare le diverse fasi del progetto, dall'analisi dei requisiti allo sviluppo e alla verifica delle funzionalità. Ho utilizzato diagrammi UML e predisposto 64 test automatici e 15 scenari di verifica.
+**Ingegneria del software.** Ho applicato le metodologie studiate per organizzare le diverse fasi del progetto, dall'analisi dei requisiti allo sviluppo e alla verifica delle funzionalità. Ho utilizzato diagrammi UML e predisposto 89 test automatici e 18 scenari di verifica.
 
 **Algoritmi e strutture dati.** Ho applicato i concetti studiati nella realizzazione del ciclo di funzionamento dell'agente, prevedendo condizioni di arresto per evitare ripetizioni senza risultato. Un'altra applicazione riguarda la classificazione dei veicoli in base alle loro dimensioni, necessaria per individuare il biglietto corretto.
 
@@ -35,7 +35,7 @@ Occupandomi da diversi anni della gestione dei sistemi informatici aziendali, ho
 
 **Tecnologie web.** Le conoscenze relative alle API, a HTTP e al formato JSON mi hanno permesso di comprendere e utilizzare il protocollo MCP, basato su JSON-RPC.
 
-**Calcolo delle probabilità e statistica.** Ho utilizzato alcuni concetti statistici per generare dati simulati, tenendo conto della stagionalità e delle tipologie di biglietti. Ho inoltre considerato i limiti di una valutazione basata su soli 15 scenari.
+**Calcolo delle probabilità e statistica.** Ho utilizzato alcuni concetti statistici per generare dati simulati, tenendo conto della stagionalità e delle tipologie di biglietti. Ho inoltre considerato i limiti di una valutazione basata su soli 18 scenari.
 
 **Diritto per le aziende digitali.** Ho tenuto conto della protezione dei dati personali e della riservatezza delle informazioni aziendali. Ho utilizzato dati simulati e valutato le problematiche che potrebbero derivare dall'utilizzo di servizi esterni.
 
@@ -166,7 +166,7 @@ Questa scelta mi ha permesso di avere un maggiore controllo sul codice e di anal
 
 Per la progettazione del database sono partito dalla struttura di un gestionale di biglietteria marittima che conosco grazie alla mia attività lavorativa.
 
-Ho selezionato le tabelle necessarie alla realizzazione del progetto, riducendo la struttura del database a 30 tabelle.
+Ho selezionato le tabelle necessarie alla realizzazione del progetto, riducendo la struttura del database a 32 tabelle.
 
 Per le informazioni relative ai porti, alle tratte, agli orari e alle tariffe ho utilizzato come riferimento informazioni di pubblico dominio.
 
@@ -202,7 +202,7 @@ L'obiettivo principale del progetto è studiare e sperimentare l'integrazione de
 
 In particolare, ho voluto verificare come, attraverso il protocollo MCP, un assistente possa interagire con un gestionale di biglietteria marittima senza accedere direttamente al database.
 
-Ho individuato sette funzionalità: ricerca delle corse, verifica della disponibilità, consultazione dei clienti, elaborazione dei preventivi, consultazione, creazione e annullamento delle prenotazioni.
+Ho individuato nove funzionalità: ricerca delle corse, verifica della disponibilità, elenco dei biglietti vendibili, consultazione dei clienti, elaborazione dei preventivi, consultazione, creazione e annullamento delle prenotazioni, generazione del link di pagamento.
 
 Un altro obiettivo è mantenere il controllo sulle operazioni. Un errore nella gestione di una prenotazione potrebbe comportare disagi per la clientela e conseguenze economiche per l'azienda.
 
@@ -212,7 +212,7 @@ Infine, ho sperimentato diversi modelli di intelligenza artificiale, valutando l
 
 | Richiesta della traccia | Come è soddisfatta | Dove |
 |---|---|---|
-| Back-end con base dati relazionale e dati sintetici | SQLite, 30 tabelle, ~6.000 prenotazioni, ~24.000 righe, ~5.300 emissioni generate | `src/pw26/backend` |
+| Back-end con base dati relazionale e dati sintetici | SQLite, 32 tabelle, ~6.000 prenotazioni, ~24.000 righe, ~5.300 emissioni generate | `src/pw26/backend` |
 | Server MCP con almeno 4 tool, almeno 1 di scrittura | 9 tool: 6 di lettura, 3 di scrittura (`crea_prenotazione`, `genera_link_pagamento`, `annulla_prenotazione`) | `src/pw26/mcp_server` |
 | Ciclo con massimo di iterazioni e arresti espliciti | 4 motivi di arresto: risposta finale, limite di passi, errori consecutivi, modello non disponibile | `harness/agente.py` |
 | Gestione di tool non disponibili, falliti, parametri non validi | Messaggio di errore restituito al modello, conteggio degli errori consecutivi, iniezione di guasti per i test | `harness/agente.py`, `mcp_server/server.py` |
@@ -220,7 +220,7 @@ Infine, ho sperimentato diversi modelli di intelligenza artificiale, valutando l
 | Log strutturato di ogni passo con i token | File JSONL per sessione, 9 tipi di evento | `harness/registro.py` |
 | Astrazione dal modello | Classe astratta + 3 fornitori, scelta con una variabile d'ambiente | `harness/modello.py` |
 | Interfaccia minimale | Riga di comando interattiva o a richiesta singola | `harness/cli.py` |
-| Almeno 10 scenari, anche anomali | 15 scenari (8 anomali, 2 di scrittura), verifiche automatiche, resoconto generato | `scenari/`, `docs/risultati` |
+| Almeno 10 scenari, anche anomali | 18 scenari (10 anomali, 3 di scrittura), verifiche automatiche, resoconto generato | `scenari/`, `docs/risultati` |
 | Diagrammi UML ed ER | Casi d'uso, classi, sequenza, ER | `docs/diagrammi` |
 
 Oltre ai requisiti, il progetto si pone un obiettivo aziendale: essere il prototipo di un servizio interno basato su un
@@ -301,7 +301,7 @@ Ho ipotizzato una compagnia denominata Golfo Linee Marittime, con 14 navi e circ
 
 Grazie alla mia esperienza ho potuto riprodurre le principali logiche del gestionale, dalla programmazione delle corse alla configurazione delle navi, dalla gestione dei listini e delle tariffe fino alla registrazione delle prenotazioni.
 
-Ho realizzato un database relazionale composto da 30 tabelle, contenente circa 6.000 prenotazioni generate artificialmente, oltre alle informazioni relative a porti, tratte, navi, orari, clienti e tariffe.
+Ho realizzato un database relazionale composto da 32 tabelle, contenente circa 6.000 prenotazioni generate artificialmente, oltre alle informazioni relative a porti, tratte, navi, orari, clienti e tariffe.
 
 Un biglietto è vendibile solo se previsto dal listino della corsa e dalla configurazione della nave. La disponibilità viene calcolata per sezione, distinguendo passeggeri, auto e mezzi commerciali. Anche la lunghezza del veicolo influisce sulla scelta del biglietto.
 
@@ -757,7 +757,7 @@ deterministico.
    lunghezza; il dominio sceglie la classe più piccola che contiene il veicolo, usando le lunghezze del listino. Un'auto
    di 4,3 m diventa AB qualunque cosa proponga il modello; un veicolo fuori misura produce un errore esplicito.
 
-**Verifica.** Le tre modifiche hanno test automatici (38 in totale in quella fase, 64 dopo la revisione delle logiche di annullamento). I controlli di coerenza sono stati applicati alle
+**Verifica.** Le tre modifiche hanno test automatici (38 in totale in quella fase, 64 dopo la revisione delle logiche di annullamento, 89 alla fine del lavoro). I controlli di coerenza sono stati applicati alle
 14 risposte reali della prima esecuzione, rilette dai log. Hanno segnalato esattamente i due errori noti, S07 (azione
 dichiarata ma non eseguita) e S12 (otto orari inventati), senza falsi allarmi negli altri 12 scenari, compreso S06,
 che cita date e orari di una prenotazione esistente.
@@ -827,7 +827,7 @@ principale di analisi: tutti gli errori della sezione precedente sono stati diag
 
 **Limiti.**
 
-- *Valutazione.* 15 scenari con temperatura 0 danno un'indicazione, non una misura statistica: le due esecuzioni
+- *Valutazione.* 18 scenari con temperatura 0 danno un'indicazione, non una misura statistica: le due esecuzioni
   mostrano che con un modello piccolo l'esito del singolo scenario varia per piccole modifiche del contesto. Servirebbero
   più ripetizioni e più varianti per richiesta.
 - *Verifiche automatiche.* Controllano esiti osservabili (tool usati, stato della base dati, contenuto della
@@ -857,7 +857,7 @@ principale di analisi: tutti gli errori della sezione precedente sono stati diag
 
 Con questo progetto ho voluto verificare come l'intelligenza artificiale possa essere integrata in un sistema informativo aziendale, partendo da un'esigenza concreta che riguarda il call center della compagnia di navigazione presso cui lavoro.
 
-La sperimentazione mi ha permesso di realizzare un server MCP con sette funzioni e un sistema di controllo in grado di gestire le richieste del modello, le autorizzazioni e la registrazione delle operazioni. Ho verificato il funzionamento attraverso test automatici e scenari che riproducono sia richieste ordinarie sia situazioni anomale.
+La sperimentazione mi ha permesso di realizzare un server MCP con nove funzioni e un sistema di controllo in grado di gestire le richieste del modello, le autorizzazioni e la registrazione delle operazioni. Ho verificato il funzionamento attraverso test automatici e scenari che riproducono sia richieste ordinarie sia situazioni anomale.
 
 I risultati mostrano che un modello linguistico può essere utile per consultare informazioni e svolgere operazioni attraverso un gestionale, ma può anche commettere errori importanti. La scelta di un modello più grande non elimina la necessità di controlli. In particolare, una risposta che dichiara di aver registrato una prenotazione non costituisce una prova dell'avvenuta registrazione.
 
@@ -887,6 +887,6 @@ Siti consultati l'ultima volta il 30/11/2026.
 # Allegati
 
 - **A.** Documentazione completa dei tool (`docs/tool.md`).
-- **B.** Resoconto completo degli scenari (`docs/risultati/ollama_qwen3_1.7b.md`; dopo la revisione `docs/risultati/ollama_qwen3_1.7b_revisione.md` e `ollama_qwen3_4b-instruct_revisione.md`).
-- **D.** Revisione tecnica e funzionale (`docs/revisione-tecnica.md`).
+- **B.** Resoconto completo degli scenari (`docs/risultati/`: esecuzioni iniziali, `*_revisione.md`, `*_paybylink.md` e, finali, `*_autocorrezione.md`).
 - **C.** Repository del codice: https://github.com/Bunz80/pw26-agente-mcp, con README per installazione ed esecuzione.
+- **D.** Revisione tecnica e funzionale (`docs/revisione-tecnica.md`).
