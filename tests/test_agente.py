@@ -287,3 +287,12 @@ def test_link_di_pagamento_inventato() -> None:
     assert any("inventato" in a for a in avvisi)
     vero = ['{"link": "https://pagamenti.esempio.test/paybylink/abc"}']
     assert verifica_risposta("Ecco il link: https://pagamenti.esempio.test/paybylink/abc.", "x", vero, []) == []
+
+
+def test_negazioni_nella_frase() -> None:
+    # sessione manuale con qwen3:4b-instruct: "nessun link è stato creato" non è una dichiarazione di scrittura
+    from pw26.harness.agente import verifica_risposta
+    testo = "Il link non è ancora stato generato. La prenotazione è in attesa, ma nessun link è stato creato."
+    assert verifica_risposta(testo, "x", ['{"stato": "in attesa di pagamento"}'], []) == []
+    assert verifica_risposta("Il link è stato creato.", "x", ["{}"], []) != []
+

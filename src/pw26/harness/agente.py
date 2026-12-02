@@ -70,11 +70,19 @@ NUMERO_PRENOTAZIONE = re.compile(r"\bP\d{9}\b", re.I)
 ORARIO = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")  # solo HH:MM, per non scambiare importi come 12.50 per orari
 
 
+NEGAZIONE = re.compile(r"\b(non|nessun[oa]?|né|mai|ancora da)\b[^.;:!?\n]{0,25}$", re.I)
+
+
+def _affermate(regex: re.Pattern[str], testo: str) -> list[re.Match[str]]:
+    """Occorrenze non negate nella stessa frase ("nessun link è stato creato", "non è ancora stata confermata")."""
+    return [m for m in regex.finditer(testo) if not NEGAZIONE.search(testo[max(0, m.start() - 40):m.start()])]
+
+
 def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scritture: list[str], errori: list[str] | None = None) -> list[str]:
     """Controlli di coerenza tra la risposta del modello e ciò che è realmente accaduto nel turno. Gli errori dei tool
     valgono come fonte solo per i numeri di prenotazione (es. "già annullata (storno P…)"), non per gli orari."""
     avvisi = []
-    dichiarate = list(DICHIARA_SCRITTURA.finditer(risposta)) + list(DICHIARA_SCRITTURA_NOMINALE.finditer(risposta))
+    dichiarate = _affermate(DICHIARA_SCRITTURA, risposta) + _affermate(DICHIARA_SCRITTURA_NOMINALE, risposta)
     if not scritture and dichiarate:
         avvisi.append("La risposta dichiara un'operazione sui dati, ma in questo turno non è stata eseguita alcuna scrittura.")
     elif scritture:
@@ -85,7 +93,7 @@ def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scrit
             attesi |= {t for p in parole for k, t in TOOL_PER_VERBO.items() if p.startswith(k)}
         for t in sorted(attesi - eseguiti):
             avvisi.append(f"La risposta dichiara un'operazione ({t}) che in questo turno non è stata eseguita.")
-    if DICHIARA_PAGAMENTO.search(risposta) and not any(ATTESTA_PAGAMENTO.search(r) for r in risultati):
+    if _affermate(DICHIARA_PAGAMENTO, risposta) and not any(ATTESTA_PAGAMENTO.search(r) for r in risultati):
         avvisi.append("La risposta dichiara la prenotazione confermata o pagata, ma nessun risultato dei tool lo attesta: "
                       "la conferma avviene solo dopo il pagamento del cliente.")
     fonti = " ".join(risultati + [richiesta])

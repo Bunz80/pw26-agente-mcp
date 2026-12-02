@@ -19,7 +19,7 @@ import secrets
 from pathlib import Path
 
 from pw26.backend.genera import RADICE
-from pw26.backend.servizi import Biglietteria, EsitoNotifica, URL_PAGAMENTO
+from pw26.backend.servizi import URL_PAGAMENTO, Biglietteria, ErroreDominio, EsitoNotifica
 
 
 class GatewaySimulato:
@@ -34,7 +34,9 @@ class GatewaySimulato:
 
     def paga(self, link_o_codice: str, importo: float | None = None, riuscito: bool = True) -> EsitoNotifica:
         """Il cliente paga (o il pagamento è rifiutato); il gateway notifica l'esito al gestionale."""
-        codice = link_o_codice.removeprefix(URL_PAGAMENTO)
+        codice = link_o_codice.strip().removeprefix(URL_PAGAMENTO)
+        if not codice:
+            raise ValueError("codice del link mancante")
         importo = self.importo_del_link(codice) if importo is None else importo
         return self.b.notifica_pagamento(codice, riuscito, importo, id_banca=f"SIM{secrets.token_hex(5).upper()}" if riuscito else "")
 
@@ -51,7 +53,10 @@ def main() -> None:
     a = ap.parse_args()
     b = Biglietteria(Path(a.db))
     if a.comando == "paga":
-        print(GatewaySimulato(b).paga(a.codice, a.importo, not a.fallito).model_dump_json(indent=2))
+        try:
+            print(GatewaySimulato(b).paga(a.codice, a.importo, not a.fallito).model_dump_json(indent=2))
+        except (ValueError, ErroreDominio) as e:
+            raise SystemExit(f"Gateway: {e}") from None
     else:
         print(f"link scaduti chiusi: {b.scadi_pagamenti()}")
 
