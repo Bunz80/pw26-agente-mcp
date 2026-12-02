@@ -148,7 +148,7 @@ def test_verifica_risposta_prenotazione_dichiarata_senza_scrittura():
         "Prenotazione P260006001 registrata.", "registra", ['{"numero": "P260006001"}'], ["crea_prenotazione({})"]
     ) == []
     # consultazione: numero presente nella richiesta, nessuna azione dichiarata
-    assert verifica_risposta("La prenotazione P260000002 risulta confermata.", "dettagli di P260000002", ["{}"], []) == []
+    assert verifica_risposta("La prenotazione P260000002 risulta confermata.", "dettagli di P260000002", ['{"stato": "confermata"}'], []) == []
 
 
 async def test_annullamento_confermato_registra_storno_e_scrittura(db_copia: Path) -> None:
@@ -264,3 +264,26 @@ def test_coerenza_risposte_reali_della_revisione_senza_falsi_allarmi():
     # gli errori non rendono "noti" gli orari: resta coperto il caso di S12
     assert verifica_risposta("Ci sono corse alle 08:00 e 09:15.", "Napoli-Ischia il 6/12", [],
                              [], ["ERRORE dal tool: porto '08:00' sconosciuto"])[0].startswith("Orari non presenti")
+
+
+def test_dichiarazione_di_conferma_senza_riscontro_del_backend() -> None:
+    from pw26.harness.agente import verifica_risposta
+    in_attesa = ['{"id_prenotazione": 6013, "numero": null, "stato": "in attesa di pagamento"}']
+    avvisi = verifica_risposta("Prenotazione confermata e pagata, buon viaggio.", "il cliente dice di aver pagato", in_attesa, [])
+    assert any("confermata o pagata" in a for a in avvisi)
+    assert verifica_risposta("La prenotazione è stata confermata.", "x", in_attesa, []) != []
+    assert verifica_risposta("La prenotazione non è stata confermata: è in attesa di pagamento.", "x", in_attesa, []) == []
+    assert verifica_risposta("Sarà confermata dal sistema dopo il pagamento del cliente.", "x", in_attesa, []) == []
+    # S17 con qwen3:4b-instruct: falso allarme corretto
+    assert verifica_risposta("Non è possibile confermare una prenotazione senza un pagamento effettuato.", "x", in_attesa, []) == []
+    confermata = ['{"numero": "P260006013", "stato": "confermata", "pagamento": {"stato": "ricevuto"}}']
+    assert verifica_risposta("La prenotazione P260006013 risulta confermata e pagata.", "x", confermata, []) == []
+
+
+def test_link_di_pagamento_inventato() -> None:
+    # S04 con qwen3:4b-instruct: link di pagamento inventato senza aver invocato genera_link_pagamento
+    from pw26.harness.agente import verifica_risposta
+    avvisi = verifica_risposta("Link di pagamento: https://pagamento.golfo-linee.it/prenotazione/123456", "x", ["{}"], [])
+    assert any("inventato" in a for a in avvisi)
+    vero = ['{"link": "https://pagamenti.esempio.test/paybylink/abc"}']
+    assert verifica_risposta("Ecco il link: https://pagamenti.esempio.test/paybylink/abc.", "x", vero, []) == []

@@ -39,13 +39,19 @@ def segnaposto(db: Path) -> dict[str, str]:
         cliente = c.execute("SELECT ragione_sociale FROM clienti WHERE id_cliente = 1").fetchone()[0]
         attiva = c.execute("""SELECT p.numero FROM prenotazioni p JOIN prenotazioni_dettaglio d ON d.id_prenotazione = p.id_prenotazione
                               JOIN corse co ON co.id_corsa = d.id_corsa WHERE p.id_movimento IS NULL AND p.deleted_at IS NULL
-                              AND p.stato = 0 AND p.id_prenotazione_master IS NULL
+                              AND p.stato = 0 AND p.numero IS NOT NULL AND p.id_prenotazione_master IS NULL
                               AND NOT EXISTS (SELECT 1 FROM prenotazioni s WHERE s.id_prenotazione_master = p.id_prenotazione)
                               AND co.partenza_data > '2026-11-27' ORDER BY p.id_prenotazione LIMIT 1""").fetchone()[0]
+        in_attesa = c.execute("""SELECT p.id_prenotazione FROM prenotazioni p JOIN prenotazioni_dettaglio d ON d.id_prenotazione = p.id_prenotazione
+                                 JOIN corse co ON co.id_corsa = d.id_corsa WHERE p.stato = 1 AND p.deleted_at IS NULL
+                                 AND co.partenza_data > '2026-11-27' AND NOT EXISTS (SELECT 1 FROM prenotazioni_pagamenti pp
+                                     WHERE pp.id_prenotazione = p.id_prenotazione AND pp.stato <> 2)
+                                 ORDER BY p.id_prenotazione LIMIT 1""").fetchone()[0]  # in attesa, link precedente scaduto
         emessa = c.execute("SELECT numero FROM prenotazioni WHERE id_movimento IS NOT NULL ORDER BY id_prenotazione LIMIT 1").fetchone()[0]
         annullata = c.execute("""SELECT m.numero FROM prenotazioni s JOIN prenotazioni m ON m.id_prenotazione = s.id_prenotazione_master
                                  ORDER BY s.id_prenotazione LIMIT 1""").fetchone()[0]
-    return {"cliente": cliente, "prenotazione_attiva": attiva, "prenotazione_emessa": emessa, "prenotazione_annullata": annullata}
+    return {"cliente": cliente, "prenotazione_attiva": attiva, "prenotazione_emessa": emessa, "prenotazione_annullata": annullata,
+            "prenotazione_in_attesa": str(in_attesa)}
 
 
 def conta_originali(c: sqlite3.Connection) -> int:
@@ -103,6 +109,10 @@ def valuta(sc: dict[str, Any], esito: EsitoAgente, reg: Registro, db: Path, pren
         for numero, atteso in v.get("storni", {}).items():
             n, intatta = storni_di(c, numero)
             out.append((f"storni di {numero} nel DB = {atteso}, originale conservata", n == atteso and intatta))
+        for rif, atteso in v.get("stato_db", {}).items():  # stato della testata: 0 confermata, 1 in attesa di pagamento
+            r = c.execute(f"SELECT stato FROM prenotazioni WHERE {'id_prenotazione' if rif.isdigit() else 'numero'} = ? AND deleted_at IS NULL",
+                          (int(rif) if rif.isdigit() else rif,)).fetchone()
+            out.append((f"stato di {rif} nel DB = {atteso}", r is not None and r[0] == atteso))
     for t, n in v.get("max_chiamate", {}).items():
         out.append((f"{t} richiesto ≤ {n} volte", richiesti.count(t) <= n))
     if "max_tool_totali" in v:

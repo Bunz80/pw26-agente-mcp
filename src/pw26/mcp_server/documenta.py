@@ -15,21 +15,30 @@ from pw26.mcp_server.server import RADICE, crea_server
 
 ESEMPI = {
     "cerca_corse": {"partenza": "Pozzuoli", "arrivo": "Ischia", "data": "2026-12-05", "dalle": "08:00"},
+    "biglietti_vendibili": None,
     "disponibilita_corsa": None,
     "calcola_preventivo": None,
     "cerca_cliente": {"testo": "esempio.test"},
     "dettaglio_prenotazione": {"numero": "P260000001"},
     "crea_prenotazione": None,
     "annulla_prenotazione": None,
+    "genera_link_pagamento": None,
 }
 EFFETTI = {
-    "crea_prenotazione": "Inserisce una riga in `prenotazioni` e una per biglietto in `prenotazioni_dettaglio`; riduce i posti liberi della corsa.",
+    "crea_prenotazione": ("Inserisce una prenotazione in attesa di pagamento (`stato` = 1, senza numero) e una riga per biglietto in "
+                          "`prenotazioni_dettaglio` con versione di prezzo (`id_log`) e IVA della tratta (`id_iva`). Non occupa posti e non è "
+                          "confermata finché il cliente non paga: la conferma e il numero li assegna il sistema alla notifica del pagamento."),
+    "genera_link_pagamento": ("Inserisce in `prenotazioni_pagamenti` un pagamento online in attesa (`stato` = 1) con l'importo calcolato dal sistema "
+                              "e il codice del link (gateway simulato). Se un link valido esiste già restituisce quello. Non registra pagamenti: "
+                              "l'esito arriva dal gateway, esterno all'agente."),
     "annulla_prenotazione": ("Annullamento contabile (storno), in un'unica transazione: la prenotazione e le sue righe restano invariate; "
                              "si inserisce una prenotazione di storno collegata (`id_prenotazione_master`) con le stesse righe a quantità negativa, "
                              "causale di annullamento (`id_causale` = 2) e importi/IVA originari (stessi `id_log`, `prezzo`, `id_iva`); ogni riga originale "
                              "riceve `id_dettaglio_slave`. Se era pagata, lo storno ha un pagamento negativo (stessa modalità) pari alla quota da restituire; "
-                             "`importo_rimborsato` resta 0 perché il rimborso è un'operazione separata. I posti tornano disponibili. Rifiutata se già "
-                             "annullata, se i biglietti sono emessi o se la prenotazione è in attesa di pagamento."),
+                             "`importo_rimborsato` resta 0 perché il rimborso è un'operazione separata. Il documento di storno contiene anche le righe "
+                             "di penale calcolate dal sistema (parametri della tratta, ore alla partenza), che riducono la somma da restituire. I posti "
+                             "tornano disponibili. Una prenotazione in attesa di pagamento viene invece ritirata e il suo link annullato. Rifiutata se "
+                             "già annullata o se i biglietti sono emessi."),
 }
 
 
@@ -39,6 +48,12 @@ def _prenotazione_attiva(db: Path) -> str:
         return c.execute("""SELECT p.numero FROM prenotazioni p WHERE p.stato = 0 AND p.id_movimento IS NULL AND p.deleted_at IS NULL
                             AND p.id_prenotazione_master IS NULL AND NOT EXISTS (SELECT 1 FROM prenotazioni s WHERE s.id_prenotazione_master = p.id_prenotazione)
                             ORDER BY p.id_prenotazione DESC LIMIT 1""").fetchone()[0]
+
+
+def _prenotazione_in_attesa(db: Path) -> int:
+    import sqlite3
+    with sqlite3.connect(db) as c:
+        return c.execute("SELECT id_prenotazione FROM prenotazioni WHERE stato = 1 AND deleted_at IS NULL ORDER BY id_prenotazione LIMIT 1").fetchone()[0]
 
 
 def _accorcia(testo: str, righe: int = 40) -> str:
@@ -54,6 +69,8 @@ async def genera() -> str:
         corse = (await c.call_tool("cerca_corse", ESEMPI["cerca_corse"])).structured_content["result"]
         id_corsa = corse[0]["id_corsa"] if corse else 1
         ESEMPI["disponibilita_corsa"] = {"id_corsa": id_corsa}
+        ESEMPI["biglietti_vendibili"] = {"id_corsa": id_corsa}
+        ESEMPI["genera_link_pagamento"] = {"id_prenotazione": _prenotazione_in_attesa(db)}
         ESEMPI["calcola_preventivo"] = {"id_corsa": id_corsa, "righe": [{"codice_biglietto": "DCKA", "quantita": 2}, {"codice_biglietto": "AA", "quantita": 1}], "tariffa": "ORD"}
         ESEMPI["crea_prenotazione"] = {"id_corsa": id_corsa, "id_cliente": 1, "righe": [{"codice_biglietto": "DCKA", "quantita": 2}], "tariffa": "ORD"}
         ESEMPI["annulla_prenotazione"] = {"numero": _prenotazione_attiva(db)}

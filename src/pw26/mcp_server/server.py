@@ -5,8 +5,11 @@ Avvio (HTTP):    uv run python -m pw26.mcp_server.server --http --porta 8765
 Base dati:       variabile PW26_DB (default data/golfo.db)
 
 Annotazioni MCP: i tool di sola lettura hanno read_only_hint=True; quelli che scrivono read_only_hint=False
-(crea_prenotazione aggiunge dati, annulla_prenotazione registra uno storno: destructive_hint=True). L'harness
-chiede conferma all'operatore per ogni tool non dichiarato di sola lettura.
+(crea_prenotazione e genera_link_pagamento aggiungono dati, annulla_prenotazione registra uno storno o ritira una
+prenotazione non pagata: destructive_hint=True). L'harness chiede conferma per ogni tool non di sola lettura.
+
+Pagamenti: nessun tool registra un pagamento o conferma una prenotazione. La conferma la esegue il backend quando il
+gateway (simulato in pw26.backend.pagamenti, esterno all'agente) notifica il pagamento del cliente.
 
 Sicurezza: il server non ha autenticazione. In stdio è un processo figlio del client; in HTTP ascolta di
 default solo su 127.0.0.1. Esporlo in rete (--host 0.0.0.0) è ammesso solo come dimostrazione su dati
@@ -27,12 +30,15 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from pw26.backend.servizi import Biglietteria, ErroreDominio, Cliente, Corsa, Prenotazione, Preventivo, RigaRichiesta, Sezione
+from pw26.backend.servizi import (Biglietteria, BigliettoVendibile, Cliente, Corsa, ErroreDominio, LinkPagamento, Prenotazione, Preventivo,
+                                  RigaRichiesta, Sezione)
 
 RADICE = Path(__file__).resolve().parents[3]
 LETTURA = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 # crea: aggiunge una prenotazione (non modifica dati esistenti); ripeterla ne crea un'altra
 CREAZIONE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
+# link di pagamento: aggiunge un pagamento in attesa; ripeterlo restituisce lo stesso link finché è valido
+LINK = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 # annulla: cambia lo stato contabile di una prenotazione esistente; ripeterla non ha altri effetti (doppio storno impedito)
 ANNULLAMENTO = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False)
 F = TypeVar("F", bound=Callable[..., Any])
@@ -65,11 +71,13 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
         version="0.2.0",
         instructions=(
             "Back-office prenotazioni di una compagnia di traghetti del golfo di Napoli (dati sintetici). "
-            "Flusso tipico: cerca_corse → disponibilita_corsa → calcola_preventivo → cerca_cliente → crea_prenotazione. "
+            "Flusso: cerca_corse → biglietti_vendibili → disponibilita_corsa → calcola_preventivo → cerca_cliente → crea_prenotazione "
+            "(in attesa di pagamento) → genera_link_pagamento (link da inviare al cliente). Il cliente paga sul link e il sistema "
+            "conferma la prenotazione e assegna il numero: nessun tool registra pagamenti. Prezzi IVA inclusa. "
             "Date nel formato AAAA-MM-GG. Codici biglietto principali: DCKA adulto, DCKB bambino 4-12, DCKI infant 0-4, "
             "DCKV conducente veicolo. Per i veicoli usare AUTO, CAMPER o COMMERCIALE con lunghezza_m: il codice di listino lo sceglie il sistema. "
-            "Tariffe: ORD ordinaria, RES residente. L'annullamento non cancella la prenotazione: registra uno storno contabile "
-            "(stesse righe e importi in negativo); il rimborso al cliente è un'operazione separata della biglietteria."
+            "Tariffe: ORD ordinaria, RES residente. L'annullamento di una prenotazione confermata registra uno storno contabile "
+            "con la penale calcolata dal sistema; quella non pagata viene ritirata. Il rimborso è un'operazione della biglietteria."
         ),
     )
 
@@ -78,6 +86,12 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
     def cerca_corse(partenza: str, arrivo: str, data: str, dalle: str | None = None) -> list[Corsa]:
         """Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire da un orario (HH:MM)."""
         return b.cerca_corse(partenza, arrivo, data, dalle)
+
+    @mcp.tool(annotations=LETTURA)
+    @dominio
+    def biglietti_vendibili(id_corsa: int, tariffa: str = "ORD") -> list[BigliettoVendibile]:
+        """Biglietti vendibili sulla corsa con prezzo (IVA inclusa) e aliquota IVA."""
+        return b.biglietti_vendibili(id_corsa, tariffa)
 
     @mcp.tool(annotations=LETTURA)
     @dominio
@@ -100,7 +114,7 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
     @mcp.tool(annotations=LETTURA)
     @dominio
     def dettaglio_prenotazione(numero: str) -> Prenotazione:
-        """Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, totale, pagato e stato."""
+        """Restituisce una prenotazione dato il numero (es. P260000123) o, se in attesa di pagamento, l'id: stato, righe, totale, pagamento."""
         return b.dettaglio_prenotazione(numero)
 
     if sola_lettura:
@@ -109,14 +123,20 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
     @mcp.tool(annotations=CREAZIONE)
     @dominio
     def crea_prenotazione(id_corsa: int, id_cliente: int, righe: list[RigaRichiesta], tariffa: str = "ORD") -> Prenotazione:
-        """SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capacità della nave."""
+        """SCRITTURA. Registra una nuova prenotazione in attesa di pagamento dopo aver verificato listino e capacità della nave."""
         return b.crea_prenotazione(id_corsa, id_cliente, righe, tariffa)
 
     @mcp.tool(annotations=ANNULLAMENTO)
     @dominio
     def annulla_prenotazione(numero: str) -> Prenotazione:
-        """SCRITTURA. Annulla una prenotazione non ancora emessa (storno contabile: il record resta, le righe sono stornate in negativo, nessun rimborso automatico)."""
+        """SCRITTURA. Annulla una prenotazione non ancora emessa (storno contabile con penale calcolata dal sistema, nessun rimborso automatico)."""
         return b.annulla_prenotazione(numero)
+
+    @mcp.tool(annotations=LINK)
+    @dominio
+    def genera_link_pagamento(id_prenotazione: int) -> LinkPagamento:
+        """SCRITTURA. Genera il link di pagamento da inviare al cliente; l'importo lo calcola il sistema."""
+        return b.genera_link_pagamento(id_prenotazione)
 
     return mcp
 

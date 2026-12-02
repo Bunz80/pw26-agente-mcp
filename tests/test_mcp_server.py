@@ -11,10 +11,11 @@ pytestmark = pytest.mark.anyio
 async def test_elenco_tool_con_schemi_e_annotazioni(db_base: Path) -> None:
     async with Client(crea_server(db_base)) as c:
         tools = {t.name: t for t in (await c.list_tools()).tools}
-    assert set(tools) == {"cerca_corse", "disponibilita_corsa", "calcola_preventivo", "cerca_cliente",
-                          "dettaglio_prenotazione", "crea_prenotazione", "annulla_prenotazione"}
+    assert set(tools) == {"cerca_corse", "biglietti_vendibili", "disponibilita_corsa", "calcola_preventivo", "cerca_cliente",
+                          "dettaglio_prenotazione", "crea_prenotazione", "genera_link_pagamento", "annulla_prenotazione"}
     scrittura = {n for n, t in tools.items() if not (t.annotations and t.annotations.read_only_hint)}
-    assert scrittura == {"crea_prenotazione", "annulla_prenotazione"}
+    assert scrittura == {"crea_prenotazione", "genera_link_pagamento", "annulla_prenotazione"}
+    assert not any("pagat" in n or "conferma" in n for n in tools)  # nessun tool registra pagamenti o conferma
     assert tools["annulla_prenotazione"].annotations.destructive_hint and not tools["crea_prenotazione"].annotations.destructive_hint
     assert "cancellazione logica" not in tools["annulla_prenotazione"].description
     assert "storno" in tools["annulla_prenotazione"].description
