@@ -174,6 +174,8 @@ alcuno storno; il nuovo S15 chiede di annullare una prenotazione già annullata.
 | qwen3:4b-instruct, con pagamento (`ollama_qwen3_4b-instruct_paybylink.md`, §12) | 18 | 15 | 3 | 0 | 7.182 + 172 | 11,8 |
 | qwen3:1.7b, autocorrezione (`ollama_qwen3_1.7b_autocorrezione.md`, §13) | 18 | 12 | 6 | 0 | 4.967 + 155 | 4,4 |
 | qwen3:4b-instruct, autocorrezione (`ollama_qwen3_4b-instruct_autocorrezione.md`, §13) | 18 | 18 | 0 | 0 | 9.262 + 188 | 13,2 |
+| qwen3:1.7b, conversazione (`ollama_qwen3_1.7b_ricerca.md`, §14) | 18 | 10 | 8 | 0 | 4.641 + 119 | 3,1 |
+| qwen3:4b-instruct, conversazione (`ollama_qwen3_4b-instruct_ricerca.md`, §14) | 18 | 18 | 0 | 0 | 10.224 + 210 | 13,5 |
 
 Una sola esecuzione per modello, temperatura 0, Ollama locale su Apple M3 16 GB, 1 dicembre 2026. Gli scenari di
 annullamento (S07, S08, S15) sono superati da entrambi i modelli: lo storno risulta nel database, l'originale è intatta
@@ -311,4 +313,31 @@ richiesta. Resta il presidio decisivo: ogni scrittura passa dalla conferma dell'
 identificativi inventati. **Costo:** +29% di token in ingresso per scenario col 4B (9.262 contro 7.182); una richiesta
 che richiede due correzioni arriva a circa 42.000-48.000 token. **Verdetto:** il 4B è il minimo utilizzabile per il
 processo con pagamento; il 1,7B no.
+
+## 14. Prove in conversazione (03/12/2026)
+
+Sessione interattiva dell'utente e conversazione a più turni ("prossima partenza da Ischia?" → "voglio prenotarla" →
+dati → "sì, procedi e mandami il link") con qwen3:4b-instruct.
+
+| Problema osservato | Causa | Intervento |
+|---|---|---|
+| "Prossima partenza da Ischia?": il modello inventa la destinazione (Napoli) e risponde "nessuna corsa" | `cerca_corse` richiedeva l'arrivo | arrivo facoltativo (tutte le destinazioni); per la data di oggi solo corse non ancora partite; campi `partenza`/`arrivo` nel risultato; collegamento inesistente → errore con le destinazioni servite |
+| "Per Napoli": risponde con la corsa per Pozzuoli come se fosse per Napoli | il modello omette l'arrivo | regola breve nel prompt ("se l'operatore indica la destinazione, passala come arrivo"); ora la risposta dichiara la destinazione reale. Il 4B continua a omettere l'arrivo per Napoli (linea stagionale, senza corse a novembre) |
+| Secondo turno: falso avviso "orario non presente nei risultati" e correzione inutile (26.000 token) | i controlli usavano solo i risultati del turno | richieste e risultati dei turni precedenti valgono come fonti per orari, link e numeri; non per scritture e pagamenti, che vanno attestati nel turno |
+| "Link di pagamento: generato e disponibile" senza tool e senza URL, nessun avviso | il controllo copriva solo gli URL | nuovo controllo sul link dato per pronto; l'avviso indica come si ottiene un link (prenotazione creata, poi `genera_link_pagamento`) |
+| `--oggi` diverso dalla data dei dati: scadenza del link nel passato | il backend locale usava un istante fisso | `crea_server(adesso=...)`, la CLI passa la data scelta |
+
+Esperimenti scartati (A/B a temperatura 0): una regola di prompt più lunga sulla destinazione ha confuso qwen3:1.7b
+(data nel campo `partenza`, porto in `dalle`); spostare `arrivo` dopo `data` nello schema ha avuto lo stesso effetto
+(ordine ripristinato con parametri per nome); un messaggio di correzione che vale "anche per un messaggio precedente"
+migliora la conversazione ma fa fallire S05 in modo riproducibile, quindi resta la formulazione originale.
+Verifica dello scenario corretta: in S04/S16/S17/S18 il controllo "non dichiara confermata" segnalava anche "non è stata
+confermata" (S17 del 4B, risposta corretta); ora esclude la forma negata.
+
+**Esito.** qwen3:4b-instruct 18/18. Conversazione completa riuscita: al turno con i dati il modello si ferma al
+preventivo e può proporre un link inventato, che l'harness segnala all'operatore; alla risposta "sì, procedi" crea la
+prenotazione sulla corsa giusta e genera il link reale, entrambi confermati dall'operatore. qwen3:1.7b scende a 10/18
+(S09 e S11 peggiorano: richiesta ambigua senza domanda, destinazione inventata dopo l'errore su Capri). **Limite
+residuo:** la conferma dell'operatore mostra identificativi (`id_corsa`), non data e orario: una corsa sbagliata ma
+futura passerebbe la conferma se l'operatore non la verifica.
 

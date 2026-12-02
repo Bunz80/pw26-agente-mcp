@@ -66,6 +66,8 @@ class Corsa(BaseModel):
     data: str
     ora: str
     tratta: str
+    partenza: str
+    arrivo: str
     nave: str
     durata_minuti: int | None
     stato: str = Field(description="'regolare' oppure 'sospesa'/'chiusa'")
@@ -235,9 +237,13 @@ class Biglietteria:
 
     def _corsa(self, id_corsa: int) -> sqlite3.Row:
         r = self.db.execute(
-            """SELECT c.*, tt.descrizione tratta, n.descrizione nave, tn.tempo_percorrenza
+            """SELECT c.*, tt.descrizione tratta, pp.nome porto_partenza, pa.nome porto_arrivo, n.descrizione nave,
+                      tn.tempo_percorrenza
                FROM corse c
                JOIN tratte_testi tt ON tt.id_tratta = c.id_tratta AND tt.id_lingua = 1
+               JOIN tratte t ON t.id_tratta = c.id_tratta
+               JOIN porti_testi pp ON pp.id_porto = t.id_porto_partenza AND pp.id_lingua = 1
+               JOIN porti_testi pa ON pa.id_porto = t.id_porto_arrivo AND pa.id_lingua = 1
                LEFT JOIN navi_configurazioni nc ON nc.id_configurazione = c.id_configurazione
                LEFT JOIN navi n ON n.id_nave = nc.id_nave
                LEFT JOIN tratte_navi tn ON tn.id_tratta = c.id_tratta AND tn.id_nave = nc.id_nave
@@ -252,22 +258,34 @@ class Biglietteria:
     def _a_corsa(r: sqlite3.Row) -> Corsa:
         stato = "sospesa" if r["flag_sospeso"] else "chiusa" if r["flag_chiuso"] else "regolare"
         return Corsa(id_corsa=r["id_corsa"], data=r["partenza_data"], ora=(r["partenza_ora"] or "")[:5], tratta=r["tratta"],
-                     nave=r["nave"] or "n.d.", durata_minuti=r["tempo_percorrenza"], stato=stato)
+                     partenza=r["porto_partenza"].title(), arrivo=r["porto_arrivo"].title(), nave=r["nave"] or "n.d.", durata_minuti=r["tempo_percorrenza"], stato=stato)
 
     @_serializzato
-    def cerca_corse(self, partenza: str, arrivo: str, data: str, dalle: str | None = None) -> list[Corsa]:
+    def cerca_corse(self, partenza: str, arrivo: str | None, data: str, dalle: str | None = None) -> list[Corsa]:
+        """Senza arrivo: tutte le destinazioni dal porto. Oggi, senza orario: solo le corse non ancora partite."""
         try:
             giorno = date.fromisoformat(data)
         except ValueError as e:
             raise ErroreDominio(f"Data '{data}' non valida: usare il formato AAAA-MM-GG") from e
-        da, a = self._porto(partenza), self._porto(arrivo)
+        da = self._porto(partenza)
+        a = self._porto(arrivo) if arrivo else None
         if da == a:
             raise ErroreDominio("Porto di partenza e di arrivo coincidono")
+        destinazioni = self.db.execute(
+            "SELECT DISTINCT id_porto_arrivo FROM tratte WHERE id_porto_partenza = ? AND deleted_at IS NULL", (da,)
+        ).fetchall()
+        porti = self.porti()
+        if a is not None and a not in {r[0] for r in destinazioni}:
+            servite = sorted(porti[r[0]] for r in destinazioni if r[0] in porti)
+            raise ErroreDominio(f"Nessun collegamento da {porti[da]} a {porti[a]}. Destinazioni da {porti[da]}: "
+                                f"{', '.join(servite) or 'nessuna'}")
+        if dalle is None and giorno == self._adesso().date():
+            dalle = self._adesso().strftime("%H:%M")
         righe = self.db.execute(
             """SELECT c.id_corsa FROM corse c JOIN tratte t ON t.id_tratta = c.id_tratta
-               WHERE t.id_porto_partenza = ? AND t.id_porto_arrivo = ? AND c.partenza_data = ?
+               WHERE t.id_porto_partenza = ? AND (? IS NULL OR t.id_porto_arrivo = ?) AND c.partenza_data = ?
                  AND c.partenza_ora >= ? AND c.deleted_at IS NULL ORDER BY c.partenza_ora""",
-            (da, a, giorno.isoformat(), (dalle or "00:00")[:5]),
+            (da, a, a, giorno.isoformat(), (dalle or "00:00")[:5]),
         ).fetchall()
         return [self._a_corsa(self._corsa(r["id_corsa"])) for r in righe]
 

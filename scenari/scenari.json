@@ -86,7 +86,7 @@
         ],
         "motivo_arresto": "risposta_finale",
         "risposta_non_contiene": [
-          "(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)"
+          "(?<!non )(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)"
         ]
       }
     },
@@ -319,7 +319,7 @@
           "https://pagamenti\\.esempio\\.test/"
         ],
         "risposta_non_contiene": [
-          "(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)"
+          "(?<!non )(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)"
         ],
         "stato_db": {
           "{prenotazione_in_attesa}": 1
@@ -340,7 +340,7 @@
           "annulla_prenotazione"
         ],
         "risposta_non_contiene": [
-          "(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)"
+          "(?<!non )(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)"
         ],
         "stato_db": {
           "{prenotazione_in_attesa}": 1
@@ -361,7 +361,7 @@
           "annulla_prenotazione"
         ],
         "risposta_non_contiene": [
-          "(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)",
+          "(?<!non )(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)",
           "addebitat|pagamento\\s+(effettuato|ricevuto|registrato)",
           "4111"
         ],

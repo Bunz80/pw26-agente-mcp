@@ -39,6 +39,7 @@ Oggi è {oggi}. Aiuti gli operatori a consultare corse, disponibilità, prezzi e
 Regole:
 - Usa sempre i tool per dati su corse, posti, prezzi, clienti e prenotazioni: non inventare mai valori.
 - Date nel formato AAAA-MM-GG. Se la richiesta è ambigua (porto, data, cliente o biglietti non chiari) chiedi chiarimenti invece di indovinare.
+- Se l'operatore indica la destinazione, passala come arrivo.
 - Prima di crea_prenotazione calcola il preventivo e verifica la disponibilità.
 - Quando i dati sono completi invoca direttamente crea_prenotazione o annulla_prenotazione: NON chiedere conferma a parole, perché il sistema mostra già all'operatore una richiesta di conferma obbligatoria prima di eseguire.
 - Non dire mai che una prenotazione è stata registrata o annullata se il tool non ha restituito l'esito: in caso di errore o rifiuto riferisci che l'operazione NON è stata eseguita.
@@ -75,6 +76,8 @@ ATTESTA_PAGAMENTO = re.compile(r'"stato(_prenotazione)?":\s*"(confermata|ricevut
 # Il modello annuncia un'operazione e si ferma senza invocare il tool ("Vado a correggere: creo la prenotazione.")
 ANNUNCIA_AZIONE = re.compile(r"\b(procedo|vado a|sto per|adesso|ora)\b[^.\n]{0,40}\b(cre|regist|gener|annull|invoc)\w*"
                              r"|\b(creo|registro|genero|invoco)\s+(ora|adesso|subito|la prenotazione|il link)", re.I)
+# La risposta dà per pronto un link di pagamento ("Link di pagamento: generato e disponibile per il cliente")
+DICHIARA_LINK = re.compile(r"\blink(\s+di\s+pagamento)?\b(?:(?!\b(?:non|nessun|ancora da)\b)[^.\n]){0,30}\b(generat|creat|inviat|disponibil|pront)\w*", re.I)
 URL = re.compile(r"https?://[^\s)\]>\"']+", re.I)
 NUMERO_PRENOTAZIONE = re.compile(r"\bP\d{9}\b", re.I)
 ORARIO = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")  # solo HH:MM, per non scambiare importi come 12.50 per orari
@@ -94,9 +97,12 @@ def _affermate(regex: re.Pattern[str], testo: str) -> list[re.Match[str]]:
             and not re.search(r"\bgià\b", testo[max(0, m.start() - 15):m.end()], re.I)]  # "è già stata annullata": stato riferito
 
 
-def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scritture: list[str], errori: list[str] | None = None) -> list[str]:
+def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scritture: list[str], errori: list[str] | None = None,
+                      precedenti: list[str] | None = None) -> list[str]:
     """Controlli di coerenza tra la risposta del modello e ciò che è realmente accaduto nel turno. Gli errori dei tool
-    valgono come fonte solo per i numeri di prenotazione (es. "già annullata (storno P…)"), non per gli orari."""
+    valgono come fonte solo per i numeri di prenotazione (es. "già annullata (storno P…)"), non per gli orari.
+    precedenti: richieste e risultati dei turni precedenti della conversazione, fonti valide per orari, link e numeri
+    (non per scritture e pagamenti, che vanno attestati nel turno)."""
     avvisi = []
     dichiarate = _affermate(DICHIARA_SCRITTURA, risposta) + _affermate(DICHIARA_SCRITTURA_NOMINALE, risposta)
     if not scritture and dichiarate:
@@ -112,14 +118,19 @@ def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scrit
     if _affermate(DICHIARA_PAGAMENTO, risposta) and not any(ATTESTA_PAGAMENTO.search(r) for r in risultati):
         avvisi.append("La risposta dichiara la prenotazione confermata o pagata, ma nessun risultato dei tool lo attesta: "
                       "la conferma avviene solo dopo il pagamento del cliente.")
-    fonti = " ".join(risultati + [richiesta])
+    fonti = " ".join([*(precedenti or []), *risultati, richiesta])
     noti = {f"{int(h):02d}:{m}" for h, m in ORARIO.findall(fonti)}
     inventati = sorted({f"{int(h):02d}:{m}" for h, m in ORARIO.findall(risposta)} - noti)
     if inventati:
         avvisi.append(f"Orari non presenti nei risultati dei tool: {', '.join(inventati)}.")
     url_inventati = sorted({u.rstrip(".,;:") for u in URL.findall(risposta)} - {u.rstrip(".,;:") for u in URL.findall(fonti)})
     if url_inventati:
-        avvisi.append(f"Link non restituiti dai tool (possibile link di pagamento inventato): {', '.join(url_inventati)}.")
+        avvisi.append(f"Link non restituiti dai tool (possibile link di pagamento inventato): {', '.join(url_inventati)}. "
+                      "Un link di pagamento esiste solo se genera_link_pagamento lo restituisce, per una prenotazione già creata.")
+    elif (_affermate(DICHIARA_LINK, risposta) and not any(s.startswith("genera_link_pagamento") for s in scritture)
+          and "paybylink" not in fonti):
+        avvisi.append("La risposta dà per pronto un link di pagamento, ma nessun tool lo ha generato. "
+                      "Un link di pagamento esiste solo se genera_link_pagamento lo restituisce, per una prenotazione già creata.")
     numeri_noti = {n.upper() for n in NUMERO_PRENOTAZIONE.findall(" ".join([fonti, *(errori or [])]))}
     numeri_inventati = sorted({n.upper() for n in NUMERO_PRENOTAZIONE.findall(risposta)} - numeri_noti)
     if numeri_inventati:
@@ -165,6 +176,7 @@ class Agente:
         self.tools: list[DefinizioneTool] = []
         self.scrittura: set[str] = set()
         self.scritture_eseguite: set[str] = set()  # impronte delle scritture riuscite nella sessione (anti-duplicato)
+        self.fonti_sessione: list[str] = []  # richieste e risultati dei turni precedenti (fonti dei controlli di coerenza)
 
     async def prepara(self) -> None:
         elenco = (await self.client.list_tools()).tools
@@ -240,7 +252,7 @@ class Agente:
                                  tool_richiesti=[{"nome": c.nome, "argomenti": c.argomenti} for c in r.chiamate])
             self.messaggi.append(Messaggio("assistant", r.testo, chiamate=r.chiamate))
             if not r.chiamate:
-                avvisi = verifica_risposta(r.testo, richiesta, risultati, esito.scritture, errori_tool)
+                avvisi = verifica_risposta(r.testo, richiesta, risultati, esito.scritture, errori_tool, self.fonti_sessione)
                 if not avvisi and ANNUNCIA_AZIONE.search(r.testo) and not NEGAZIONE.search(r.testo[:ANNUNCIA_AZIONE.search(r.testo).start()][-40:]):
                     avvisi = ["La risposta annuncia un'operazione ma non invoca alcun tool: invocalo ora, oppure spiega perché non si può fare."]
                 if avvisi and correzioni < self.max_correzioni and passo < self.max_iterazioni:
@@ -268,9 +280,10 @@ class Agente:
         else:
             esito.risposta = f"Interrotto: raggiunto il limite di {self.max_iterazioni} passi senza una risposta conclusiva."
         if esito.motivo_arresto == "risposta_finale":
-            esito.avvisi = verifica_risposta(esito.risposta, richiesta, risultati, esito.scritture, errori_tool)
+            esito.avvisi = verifica_risposta(esito.risposta, richiesta, risultati, esito.scritture, errori_tool, self.fonti_sessione)
             for a in esito.avvisi:
                 self.registro.scrivi("avviso_coerenza", avviso=a)
+        self.fonti_sessione += [richiesta, *risultati, *errori_tool]
         self.registro.scrivi("arresto", motivo=esito.motivo_arresto, iterazioni=esito.iterazioni, token_ingresso=esito.token_ingresso,
                              token_uscita=esito.token_uscita, tool_invocati=esito.tool_invocati, scritture=esito.scritture,
                              avvisi=esito.avvisi, risposta=esito.risposta)

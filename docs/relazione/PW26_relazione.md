@@ -23,7 +23,7 @@ Occupandomi da diversi anni della gestione dei sistemi informatici aziendali, ho
 
 **Basi di dati.** Le conoscenze acquisite sono state fondamentali per la progettazione del database relazionale di 32 tabelle. Ho utilizzato il modello entità-relazione, le query SQL e le transazioni per garantire la corretta registrazione delle prenotazioni e l'integrità dei dati.
 
-**Ingegneria del software.** Ho applicato le metodologie studiate per organizzare le diverse fasi del progetto, dall'analisi dei requisiti allo sviluppo e alla verifica delle funzionalità. Ho utilizzato diagrammi UML e predisposto 90 test automatici e 18 scenari di verifica.
+**Ingegneria del software.** Ho applicato le metodologie studiate per organizzare le diverse fasi del progetto, dall'analisi dei requisiti allo sviluppo e alla verifica delle funzionalità. Ho utilizzato diagrammi UML e predisposto 94 test automatici e 18 scenari di verifica.
 
 **Algoritmi e strutture dati.** Ho applicato i concetti studiati nella realizzazione del ciclo di funzionamento dell'agente, prevedendo condizioni di arresto per evitare ripetizioni senza risultato. Un'altra applicazione riguarda la classificazione dei veicoli in base alle loro dimensioni, necessaria per individuare il biglietto corretto.
 
@@ -610,7 +610,8 @@ un controllo che confronta ogni indirizzo citato nella risposta con quelli resti
 Con l'autocorrezione descritta più avanti il 4B ha superato **tutti i 18 scenari, senza avvisi** (9.262 token in
 ingresso in media, +29%); il 1,7B è salito a 12 su 18 e la falsa conferma di S17 non arriva più all'operatore. Ho anche
 corretto l'attesa di S02: la prima corsa del giorno è quella delle 04:10, non delle 05:45. Risultati in
-`docs/risultati/*_autocorrezione.md`.
+`docs/risultati/*_autocorrezione.md`. Le prove in conversazione hanno portato a correggere la ricerca senza destinazione
+e i controlli sui turni precedenti: il 4B resta a 18/18, il 1,7B scende a 10/18 (`*_ricerca.md`).
 
 **Estratti dei log.** Nello scenario S05 il log mostra perché la conferma umana è indispensabile (estratto, campi
 abbreviati):
@@ -757,7 +758,7 @@ deterministico.
    lunghezza; il dominio sceglie la classe più piccola che contiene il veicolo, usando le lunghezze del listino. Un'auto
    di 4,3 m diventa AB qualunque cosa proponga il modello; un veicolo fuori misura produce un errore esplicito.
 
-**Verifica.** Le tre modifiche hanno test automatici (38 in totale in quella fase, 64 dopo la revisione delle logiche di annullamento, 90 alla fine del lavoro). I controlli di coerenza sono stati applicati alle
+**Verifica.** Le tre modifiche hanno test automatici (38 in totale in quella fase, 64 dopo la revisione delle logiche di annullamento, 94 alla fine del lavoro). I controlli di coerenza sono stati applicati alle
 14 risposte reali della prima esecuzione, rilette dai log. Hanno segnalato esattamente i due errori noti, S07 (azione
 dichiarata ma non eseguita) e S12 (otto orari inventati), senza falsi allarmi negli altri 12 scenari, compreso S06,
 che cita date e orari di una prenotazione esistente.

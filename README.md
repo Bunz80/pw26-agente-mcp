@@ -131,6 +131,8 @@ JSONL per scenario in `logs/scenari/`.
 | qwen3:4b-instruct, prenotazione con pagamento (PayByLink simulato) | 18 | 15 | 3 | 0 |
 | qwen3:1.7b, con autocorrezione dell'harness | 18 | 12 | 6 | 0 |
 | qwen3:4b-instruct, con autocorrezione dell'harness | 18 | **18** | 0 | 0 |
+| qwen3:1.7b, dopo i test in conversazione | 18 | 10 | 8 | 0 |
+| qwen3:4b-instruct, dopo i test in conversazione | 18 | **18** | 0 | 0 |
 
 Le righe `*_revisione.md` sono successive allo storno contabile (S15), le `*_paybylink.md` al flusso di pagamento (S16–S18), le `*_autocorrezione.md` all'autocorrezione e alla correzione dell'attesa di S02; le
 precedenti restano come storico. Una sola esecuzione per modello: il confronto è indicativo (vedi

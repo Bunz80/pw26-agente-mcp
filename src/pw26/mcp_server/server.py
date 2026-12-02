@@ -87,8 +87,9 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
 
     @mcp.tool(annotations=LETTURA)
     @dominio
-    def cerca_corse(partenza: str, arrivo: str, data: str, dalle: str | None = None) -> list[Corsa]:
-        """Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire da un orario (HH:MM)."""
+    def cerca_corse(partenza: str, *, arrivo: str | None = None, data: str, dalle: str | None = None) -> list[Corsa]:
+        """Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire da un orario (HH:MM).
+        Senza arrivo: tutte le destinazioni."""
         return b.cerca_corse(partenza, arrivo, data, dalle)
 
     @mcp.tool(annotations=LETTURA)

@@ -343,3 +343,24 @@ def test_stato_gia_raggiunto_non_e_una_scrittura() -> None:
     assert verifica_risposta(testo, "annulla P260000247", [], [], ["già annullata (storno P260006001)"]) == []
     assert "crea_prenotazione" not in MESSAGGIO_CORREZIONE  # il messaggio non deve suggerire operazioni specifiche
 
+
+
+def test_verifica_risposta_usa_i_turni_precedenti_per_orari_ma_non_per_i_pagamenti():
+    """Secondo turno ("voglio prenotarla"): l'orario viene dalla ricerca del turno prima, non è un'invenzione.
+    Lo stato di pagamento invece va riletto nel turno: un risultato vecchio non lo attesta."""
+    from pw26.harness.agente import verifica_risposta
+
+    prima = ['{"id_corsa": 135665, "ora": "15:00", "stato_prenotazione": "confermata"}']
+    assert verifica_risposta("La corsa delle 15:00 ha posti liberi.", "voglio prenotarla", [], [], precedenti=prima) == []
+    assert verifica_risposta("La corsa delle 15:00 ha posti liberi.", "voglio prenotarla", [], []) != []
+    assert verifica_risposta("La prenotazione è confermata.", "è confermata?", [], [], precedenti=prima) != []
+
+
+def test_verifica_risposta_link_dato_per_pronto_senza_tool():
+    from pw26.harness.agente import verifica_risposta
+
+    avvisi = verifica_risposta("Link di pagamento: generato e disponibile per il cliente.", "2 adulti", [], [])
+    assert len(avvisi) == 1 and "nessun tool lo ha generato" in avvisi[0]
+    generato = ['{"link": "https://pagamenti.esempio.test/paybylink/abc"}']
+    assert verifica_risposta("Il link di pagamento è pronto.", "link?", [], [], precedenti=generato) == []
+    assert verifica_risposta("Nessun link è stato generato.", "link?", [], []) == []

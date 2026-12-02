@@ -24,6 +24,20 @@ def test_cerca_corse_per_nome_porto(db_base: Path) -> None:
     assert [c.ora for c in corse] == sorted(c.ora for c in corse)
 
 
+def test_cerca_corse_senza_arrivo_e_oggi_solo_non_partite(db_base: Path) -> None:
+    from datetime import datetime
+    b = Biglietteria(db_base, adesso=lambda: datetime(2026, 12, 5, 12, 0))
+    tutte = b.cerca_corse("Pozzuoli", None, "2026-12-05", "00:00")
+    assert len({c.tratta for c in tutte}) > 1  # più destinazioni dallo stesso porto
+    oggi = b.cerca_corse("Pozzuoli", None, "2026-12-05")
+    assert oggi and all(c.ora >= "12:00" for c in oggi) and len(oggi) < len(tutte)
+
+
+def test_collegamento_inesistente_indica_le_destinazioni(db_base: Path) -> None:
+    with pytest.raises(ErroreDominio, match="Nessun collegamento da NAPOLI a POZZUOLI. Destinazioni da NAPOLI: .*ISCHIA"):
+        Biglietteria(db_base).cerca_corse("Napoli", "Pozzuoli", "2026-12-05")
+
+
 def test_porto_sconosciuto_elenca_quelli_validi(db_base: Path) -> None:
     with pytest.raises(ErroreDominio, match="Porti serviti: .*PROCIDA"):
         Biglietteria(db_base).cerca_corse("Capri", "Ischia", "2026-12-05")
