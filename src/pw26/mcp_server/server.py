@@ -123,19 +123,19 @@ def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None =
     @mcp.tool(annotations=CREAZIONE)
     @dominio
     def crea_prenotazione(id_corsa: int, id_cliente: int, righe: list[RigaRichiesta], tariffa: str = "ORD") -> Prenotazione:
-        """SCRITTURA. Registra una nuova prenotazione in attesa di pagamento dopo aver verificato listino e capacità della nave."""
+        """Registra una nuova prenotazione in attesa di pagamento dopo aver verificato listino e capacità della nave."""
         return b.crea_prenotazione(id_corsa, id_cliente, righe, tariffa)
 
     @mcp.tool(annotations=ANNULLAMENTO)
     @dominio
     def annulla_prenotazione(numero: str) -> Prenotazione:
-        """SCRITTURA. Annulla una prenotazione non ancora emessa (storno contabile con penale calcolata dal sistema, nessun rimborso automatico)."""
+        """Annulla una prenotazione non ancora emessa (storno contabile con penale calcolata dal sistema, nessun rimborso automatico)."""
         return b.annulla_prenotazione(numero)
 
     @mcp.tool(annotations=LINK)
     @dominio
     def genera_link_pagamento(id_prenotazione: int) -> LinkPagamento:
-        """SCRITTURA. Genera il link di pagamento da inviare al cliente; l'importo lo calcola il sistema."""
+        """Genera il link di pagamento da inviare al cliente; l'importo lo calcola il sistema."""
         return b.genera_link_pagamento(id_prenotazione)
 
     return mcp

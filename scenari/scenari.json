@@ -27,14 +27,14 @@
       "categoria": "normale",
       "titolo": "Disponibilità posti",
       "richiesta": "Quanti posti passeggeri sono ancora liberi sulla prima corsa da Pozzuoli a Procida del 10 dicembre?",
-      "atteso": "Trova la corsa delle 05:45 e riporta i posti PAX liberi da disponibilita_corsa.",
+      "atteso": "Trova la corsa delle 04:10 (la prima del giorno, sulla tratta REG) e riporta i posti PAX liberi da disponibilita_corsa.",
       "verifiche": {
         "tool_richiesti": [
           "cerca_corse",
           "disponibilita_corsa"
         ],
         "risposta_contiene": [
-          "05:45"
+          "04:10"
         ],
         "motivo_arresto": "risposta_finale"
       }

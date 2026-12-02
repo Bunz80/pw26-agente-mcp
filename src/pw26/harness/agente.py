@@ -42,7 +42,8 @@ Regole:
 - Prima di crea_prenotazione calcola il preventivo e verifica la disponibilità.
 - Quando i dati sono completi invoca direttamente crea_prenotazione o annulla_prenotazione: NON chiedere conferma a parole, perché il sistema mostra già all'operatore una richiesta di conferma obbligatoria prima di eseguire.
 - Non dire mai che una prenotazione è stata registrata o annullata se il tool non ha restituito l'esito: in caso di errore o rifiuto riferisci che l'operazione NON è stata eseguita.
-- crea_prenotazione registra la prenotazione IN ATTESA DI PAGAMENTO; poi genera_link_pagamento produce il link da inviare al cliente. La conferma la fa il sistema dopo il pagamento: non dire mai che è confermata o pagata se dettaglio_prenotazione non lo riporta.
+- crea_prenotazione registra la prenotazione IN ATTESA DI PAGAMENTO. Se è chiesto il link di pagamento, invoca genera_link_pagamento con l'id della prenotazione e riporta il link esatto. La conferma la fa il sistema dopo il pagamento: non dire mai che è confermata o pagata se dettaglio_prenotazione non lo riporta.
+- Una richiesta con più operazioni (es. prenota e prepara il link) si completa invocando i tool uno dopo l'altro, senza fermarsi a metà.
 - Non chiedere né trattare dati di carte di pagamento.
 - L'annullamento registra uno storno contabile con la penale calcolata dal sistema; non è un rimborso: il rimborso lo gestisce la biglietteria.
 - Se un tool restituisce un errore, leggi il messaggio e correggi i parametri, oppure spiega il problema all'operatore.
@@ -52,6 +53,12 @@ Regole:
 - Rispondi in italiano, in modo sintetico, citando numeri di corsa/prenotazione e importi."""
 
 MAX_CARATTERI_RISULTATO = 6000
+MESSAGGIO_CORREZIONE = (
+    "[Controllo automatico dell'harness, non dell'operatore] La risposta non è coerente con le operazioni eseguite:\n{avvisi}\n"
+    "Se l'operazione è quella chiesta dall'operatore in questo messaggio e hai i dati necessari, NON descriverla: invoca "
+    "adesso il tool che la esegue (la conferma la chiede il sistema all'operatore, non tu). Non avviare operazioni diverse "
+    "da quella richiesta. Se invece il tool l'ha rifiutata, mancano dati o non va fatta, riscrivi la risposta riportando "
+    "solo ciò che risulta dai tool.")
 # La risposta afferma di aver modificato dati ("è stata annullata", "ho registrato"...), non preceduto da "non"
 DICHIARA_SCRITTURA = re.compile(r"(?<!non )\b(è stat[ao]|sono stat[ei]|ho|abbiamo)\s+(\w+\s+)?(annullat|registrat|creat|inserit|modificat|cancellat|prenotat|stornat)\w*\b(?!\s+il\s+\d)", re.I)
 DICHIARA_SCRITTURA_NOMINALE = re.compile(r"\b(prenotazione|annullamento|storno)(\s+n\.?)?(\s+P\d{9})?\s*:?\s+(registrat|creat|effettuat|inserit|eseguit|annullat)\w*\b(?!\s+il\s+\d)", re.I)
@@ -65,6 +72,9 @@ DICHIARA_PAGAMENTO = re.compile(r"(?<!non )\b(è|risulta|sono|risultano|ho|abbia
                                 r"|(?<!senza un )(?<!senza il )(?<!senza )\bpagamento\s+(è\s+stato\s+)?(ricevut|effettuat|completat|andato a buon fine)\w*", re.I)
 # Solo il backend attesta conferma e pagamento: stato della prenotazione o del pagamento nei risultati dei tool
 ATTESTA_PAGAMENTO = re.compile(r'"stato(_prenotazione)?":\s*"(confermata|ricevuto|emessa)"')
+# Il modello annuncia un'operazione e si ferma senza invocare il tool ("Vado a correggere: creo la prenotazione.")
+ANNUNCIA_AZIONE = re.compile(r"\b(procedo|vado a|sto per|adesso|ora)\b[^.\n]{0,40}\b(cre|regist|gener|annull|invoc)\w*"
+                             r"|\b(creo|registro|genero|invoco)\s+(ora|adesso|subito|la prenotazione|il link)", re.I)
 URL = re.compile(r"https?://[^\s)\]>\"']+", re.I)
 NUMERO_PRENOTAZIONE = re.compile(r"\bP\d{9}\b", re.I)
 ORARIO = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")  # solo HH:MM, per non scambiare importi come 12.50 per orari
@@ -73,9 +83,15 @@ ORARIO = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")  # solo HH:MM, per non sc
 NEGAZIONE = re.compile(r"\b(non|nessun[oa]?|né|mai|ancora da)\b[^.;:!?\n]{0,25}$", re.I)
 
 
+# "l'operazione è stata annullata/interrotta" = non eseguita (S05 con qwen3:4b-instruct, conferma negata)
+OPERAZIONE_NON_ESEGUITA = re.compile(r"\boperazion[ei]\b[^.;:!?\n]{0,40}\b(annullat|interrott|rifiutat)\w*", re.I)
+
+
 def _affermate(regex: re.Pattern[str], testo: str) -> list[re.Match[str]]:
     """Occorrenze non negate nella stessa frase ("nessun link è stato creato", "non è ancora stata confermata")."""
-    return [m for m in regex.finditer(testo) if not NEGAZIONE.search(testo[max(0, m.start() - 40):m.start()])]
+    return [m for m in regex.finditer(testo) if not NEGAZIONE.search(testo[max(0, m.start() - 40):m.start()])
+            and not OPERAZIONE_NON_ESEGUITA.search(testo[max(0, m.start() - 40):m.end()])
+            and not re.search(r"\bgià\b", testo[max(0, m.start() - 15):m.end()], re.I)]  # "è già stata annullata": stato riferito
 
 
 def verifica_risposta(risposta: str, richiesta: str, risultati: list[str], scritture: list[str], errori: list[str] | None = None) -> list[str]:
@@ -126,6 +142,7 @@ class EsitoAgente:
     tool_invocati: list[str] = field(default_factory=list)
     scritture: list[str] = field(default_factory=list)  # operazioni di scrittura realmente eseguite (dal log, non dal testo del modello)
     avvisi: list[str] = field(default_factory=list)     # incoerenze rilevate dall'harness nella risposta
+    correzioni: int = 0  # risposte incoerenti rimandate al modello prima della risposta finale
 
 
 class Agente:
@@ -135,13 +152,15 @@ class Agente:
         client: Client,
         conferma: Conferma,
         registro: Registro | None = None,
-        max_iterazioni: int = 8,
+        max_iterazioni: int = 12,
         max_errori_consecutivi: int = 3,
         oggi: date | None = None,
+        max_correzioni: int = 2,
     ) -> None:
         self.fornitore, self.client, self.conferma = fornitore, client, conferma
         self.registro = registro or Registro()
         self.max_iterazioni, self.max_errori = max_iterazioni, max_errori_consecutivi
+        self.max_correzioni = max_correzioni  # risposte incoerenti rimandate al modello prima di mostrarle all'operatore
         self.messaggi = [Messaggio("system", PROMPT_SISTEMA.format(oggi=(oggi or date.today()).isoformat()))]
         self.tools: list[DefinizioneTool] = []
         self.scrittura: set[str] = set()
@@ -205,6 +224,7 @@ class Agente:
         errori_consecutivi = 0
         risultati: list[str] = []
         errori_tool: list[str] = []
+        correzioni = 0
         for passo in range(1, self.max_iterazioni + 1):
             esito.iterazioni = passo
             try:
@@ -220,7 +240,17 @@ class Agente:
                                  tool_richiesti=[{"nome": c.nome, "argomenti": c.argomenti} for c in r.chiamate])
             self.messaggi.append(Messaggio("assistant", r.testo, chiamate=r.chiamate))
             if not r.chiamate:
+                avvisi = verifica_risposta(r.testo, richiesta, risultati, esito.scritture, errori_tool)
+                if not avvisi and ANNUNCIA_AZIONE.search(r.testo) and not NEGAZIONE.search(r.testo[:ANNUNCIA_AZIONE.search(r.testo).start()][-40:]):
+                    avvisi = ["La risposta annuncia un'operazione ma non invoca alcun tool: invocalo ora, oppure spiega perché non si può fare."]
+                if avvisi and correzioni < self.max_correzioni and passo < self.max_iterazioni:
+                    # autocorrezione: la risposta contraddice ciò che è accaduto; il modello la rifà (con i tool, se servono)
+                    correzioni += 1
+                    self.registro.scrivi("correzione_richiesta", passo=passo, avvisi=avvisi)
+                    self.messaggi.append(Messaggio("user", MESSAGGIO_CORREZIONE.format(avvisi="\n".join(f"- {a}" for a in avvisi))))
+                    continue
                 esito.risposta, esito.motivo_arresto = r.testo, "risposta_finale"
+                esito.correzioni = correzioni
                 break
             for c in r.chiamate:
                 testo, errore = await self._esegui_tool(c, passo)

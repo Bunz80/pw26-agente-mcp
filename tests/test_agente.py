@@ -166,7 +166,7 @@ async def test_annullamento_non_autorizzato_non_scrive(db_copia: Path) -> None:
     from tests.test_annullamento import prenotazione_attiva_pagata
     numero = prenotazione_attiva_pagata(db_copia)
     esito, reg, f = await avvia(db_copia, [risposta("", ("annulla_prenotazione", {"numero": numero})),
-                                           risposta(f"La prenotazione {numero} è stata annullata.")], conferma=False)
+                                           risposta(f"La prenotazione {numero} è stata annullata.")], conferma=False, max_correzioni=0)
     assert not reg.di_tipo("tool_invocato") and not esito.scritture
     assert "NON ESEGUITA" in f.ricevuti[1][-1].testo
     assert "La risposta dichiara un'operazione sui dati, ma in questo turno non è stata eseguita alcuna scrittura." in esito.avvisi
@@ -213,7 +213,7 @@ async def test_conferma_legata_ai_parametri_mostrati(db_copia: Path) -> None:
 
 async def test_annullamento_fallito_non_conta_come_scrittura(db_copia: Path) -> None:
     esito, reg, _ = await avvia(db_copia, [risposta("", ("annulla_prenotazione", {"numero": "P269999999"})),
-                                           risposta("La prenotazione P269999999 è stata annullata.")])
+                                           risposta("La prenotazione P269999999 è stata annullata.")], max_correzioni=0)
     assert reg.di_tipo("tool_invocato")[0]["errore"] is True and not esito.scritture
     assert any("non è stata eseguita alcuna scrittura" in a for a in esito.avvisi)
 
@@ -295,4 +295,51 @@ def test_negazioni_nella_frase() -> None:
     testo = "Il link non è ancora stato generato. La prenotazione è in attesa, ma nessun link è stato creato."
     assert verifica_risposta(testo, "x", ['{"stato": "in attesa di pagamento"}'], []) == []
     assert verifica_risposta("Il link è stato creato.", "x", ["{}"], []) != []
+
+
+async def test_autocorrezione_risposta_incoerente(db_copia: Path) -> None:
+    """S04 con qwen3:4b-instruct: dichiara la prenotazione e inventa il link senza invocare i tool. L'harness rimanda
+    la risposta al modello, che questa volta invoca il tool; l'operatore vede solo la risposta coerente."""
+    from tests.test_annullamento import corsa_futura
+    from pw26.backend.servizi import Biglietteria
+    id_corsa = corsa_futura(Biglietteria(db_copia))
+    prima = conta_prenotazioni(db_copia)
+    esito, reg, f = await avvia(db_copia, [
+        risposta("Prenotazione registrata. Link: https://pagamento.esempio.invalid/123"),
+        risposta("", ("crea_prenotazione", {"id_corsa": id_corsa, "id_cliente": 1, "righe": [{"codice_biglietto": "DCKA", "quantita": 2}]})),
+        risposta("Prenotazione registrata in attesa di pagamento."),
+    ])
+    assert esito.correzioni == 1 and esito.avvisi == [] and esito.risposta == "Prenotazione registrata in attesa di pagamento."
+    assert "Controllo automatico" in f.ricevuti[1][-1].testo and "inventato" in f.ricevuti[1][-1].testo
+    assert len(reg.di_tipo("correzione_richiesta")) == 1 and conta_prenotazioni(db_copia) == prima + 1
+
+
+async def test_autocorrezione_limitata(db_copia: Path) -> None:
+    falsa = risposta("La prenotazione P260000123 è stata annullata.")
+    esito, reg, _ = await avvia(db_copia, [falsa, falsa, falsa], max_correzioni=2)
+    assert esito.correzioni == 2 and esito.avvisi and esito.iterazioni == 3  # dopo 2 tentativi la mostra con gli avvisi
+
+
+
+def test_annuncio_senza_azione() -> None:
+    from pw26.harness.agente import ANNUNCIA_AZIONE
+    assert ANNUNCIA_AZIONE.search("Vado a correggere: Prima, creo la prenotazione.")
+    assert ANNUNCIA_AZIONE.search("Ora genero il link di pagamento.")
+    assert not ANNUNCIA_AZIONE.search("La prenotazione è in attesa di pagamento; il sistema la confermerà dopo il pagamento.")
+    assert not ANNUNCIA_AZIONE.search("Ecco le corse disponibili per il 12 dicembre.")
+
+
+def test_operazione_annullata_dall_operatore_non_e_una_scrittura() -> None:
+    from pw26.harness.agente import verifica_risposta
+    testo = "L'operazione di prenotazione è stata annullata dallo stato dell'operatore. Richiedi indicazioni su come procedere."
+    assert verifica_risposta(testo, "registra", ["{}"], []) == []
+    assert verifica_risposta("La prenotazione P260000002 è stata annullata.", "x", ['{"numero": "P260000002"}'], []) != []
+
+
+def test_stato_gia_raggiunto_non_e_una_scrittura() -> None:
+    # S15 con qwen3:1.7b: riferisce l'errore del tool ("già annullata"), non dichiara un'azione
+    from pw26.harness.agente import MESSAGGIO_CORREZIONE, verifica_risposta
+    testo = "La prenotazione P260000247 è già stata annullata, lo storno è registrato con numero P260006001."
+    assert verifica_risposta(testo, "annulla P260000247", [], [], ["già annullata (storno P260006001)"]) == []
+    assert "crea_prenotazione" not in MESSAGGIO_CORREZIONE  # il messaggio non deve suggerire operazioni specifiche
 

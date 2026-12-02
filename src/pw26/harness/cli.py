@@ -56,7 +56,7 @@ def main() -> None:
     ap.add_argument("--modello", help="es. ollama:qwen3:8b oppure openai:<modello> (default: PW26_MODELLO)")
     ap.add_argument("--server", help="URL di un server MCP remoto (default: server locale in-process)")
     ap.add_argument("--richiesta", help="esegue una sola richiesta ed esce")
-    ap.add_argument("--max-iterazioni", type=int, default=8)
+    ap.add_argument("--max-iterazioni", type=int, default=12)
     ap.add_argument("--oggi", default="2026-11-27", help="data di riferimento per l'agente (i dati sintetici coprono il 2026)")
     anyio.run(sessione, ap.parse_args())
 
