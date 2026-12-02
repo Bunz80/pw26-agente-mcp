@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-from datetime import date
+from datetime import date, datetime, time
 
 import anyio
 from mcp import Client
@@ -30,11 +30,13 @@ def conferma_da_terminale(c: ChiamataTool) -> bool:
 
 
 async def sessione(args: argparse.Namespace) -> None:
-    server = args.server or crea_server()
+    oggi = date.fromisoformat(args.oggi)
+    # server locale: backend e agente condividono la data di riferimento (scadenze dei link, corse già partite)
+    server = args.server or crea_server(adesso=datetime.combine(oggi, time(12, 0)))
     registro = Registro(RADICE / "logs")
     async with Client(server) as client:
         agente = Agente(crea_fornitore(args.modello), client, conferma_da_terminale, registro,
-                        max_iterazioni=args.max_iterazioni, oggi=date.fromisoformat(args.oggi))
+                        max_iterazioni=args.max_iterazioni, oggi=oggi)
         await agente.prepara()
         print(f"Golfo Linee Marittime – assistente back-office ({agente.fornitore.nome}). Log: {registro.percorso.relative_to(RADICE)}")
         richieste = [args.richiesta] if args.richiesta else None
@@ -57,7 +59,7 @@ def main() -> None:
     ap.add_argument("--server", help="URL di un server MCP remoto (default: server locale in-process)")
     ap.add_argument("--richiesta", help="esegue una sola richiesta ed esce")
     ap.add_argument("--max-iterazioni", type=int, default=12)
-    ap.add_argument("--oggi", default="2026-11-27", help="data di riferimento per l'agente (i dati sintetici coprono il 2026)")
+    ap.add_argument("--oggi", default="2026-11-27", help="data di riferimento di agente e backend locale, ore 12:00 (i dati sintetici coprono il 2026)")
     anyio.run(sessione, ap.parse_args())
 
 

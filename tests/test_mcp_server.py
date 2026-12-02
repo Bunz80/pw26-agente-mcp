@@ -63,3 +63,16 @@ async def test_annullamento_via_mcp_restituisce_lo_storno(db_copia: Path) -> Non
         doppio = await c.call_tool("annulla_prenotazione", {"numero": numero})
     assert not r.is_error and r.structured_content["stato"] == "annullata" and r.structured_content["annullamento"]["importo"] < 0
     assert doppio.is_error and "già annullata" in doppio.content[0].text
+
+
+async def test_istante_di_riferimento_del_backend_configurabile(db_copia: Path) -> None:
+    """La data scelta per l'agente (--oggi) vale anche per il backend locale: la scadenza del link parte da lì."""
+    from datetime import datetime
+
+    from pw26.backend.servizi import Biglietteria
+    from tests.test_pagamenti import in_attesa as crea_in_attesa
+    id_prenotazione = crea_in_attesa(Biglietteria(db_copia))
+    async with Client(crea_server(db_copia, adesso=datetime(2026, 11, 27, 9, 0))) as c:
+        r = await c.call_tool("genera_link_pagamento", {"id_prenotazione": id_prenotazione})
+    assert not r.is_error, r.content[0].text
+    assert r.structured_content["scadenza"] == "2026-11-27 10:00:00"

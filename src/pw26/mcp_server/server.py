@@ -23,6 +23,7 @@ import argparse
 import functools
 import os
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -45,10 +46,13 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 
 
-def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None = None, sola_lettura: bool = False) -> MCPServer:
+def crea_server(percorso_db: str | Path | None = None, guasti: set[str] | None = None, sola_lettura: bool = False,
+                adesso: datetime | None = None) -> MCPServer:
     """guasti: nomi dei tool da far fallire (simulazione di un guasto infrastrutturale per i test).
-    sola_lettura: non registra i tool di scrittura (esposizione in rete del server dimostrativo)."""
-    b = Biglietteria(percorso_db or os.environ.get("PW26_DB", RADICE / "data" / "golfo.db"))
+    sola_lettura: non registra i tool di scrittura (esposizione in rete del server dimostrativo).
+    adesso: istante di riferimento del backend (default: quello dei dati sintetici), allineato alla data dell'agente."""
+    b = Biglietteria(percorso_db or os.environ.get("PW26_DB", RADICE / "data" / "golfo.db"),
+                     adesso=(lambda: adesso) if adesso else None)
     guasti = guasti if guasti is not None else set(filter(None, os.environ.get("PW26_GUASTI", "").split(",")))
 
     def dominio(f: F) -> F:
