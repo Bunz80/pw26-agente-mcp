@@ -16,8 +16,8 @@ def conta(db: sqlite3.Connection, sql: str) -> int:
     return db.execute(sql).fetchone()[0]
 
 
-def test_schema_ha_le_30_tabelle_del_nucleo(db: sqlite3.Connection) -> None:
-    assert conta(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'") == 30
+def test_schema_ha_le_32_tabelle_del_nucleo(db: sqlite3.Connection) -> None:
+    assert conta(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'") == 32
 
 
 def test_dati_di_riferimento_caricati(db: sqlite3.Connection) -> None:

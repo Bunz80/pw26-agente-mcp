@@ -6,9 +6,13 @@ Struttura derivata dal nucleo di un gestionale di biglietteria reale (vedi schem
 - Dati transazionali (clienti, targhe, prenotazioni, biglietti, pagamenti):
   generati da zero con Faker, calibrati solo su statistiche aggregate
   (data/calibrazione.json). Nessuna riga reale.
+- IVA per biglietto e tratta (biglietti_tratte_ive) e parametri delle penali di annullamento
+  (tratte_parametri_annullamento): valori sintetici, non quelli del gestionale reale.
+- Prenotazioni in attesa di pagamento (stato 1): senza numero, come nel gestionale. Le più vecchie hanno il link
+  di pagamento scaduto e quasi tutte sono state ritirate; alcune recenti hanno un link ancora valido.
 - Annullamenti: un campione dimostrativo (non calibrato) di prenotazioni confermate e non emesse viene
   annullato con la stessa funzione del gestionale (Biglietteria.annulla_prenotazione), quindi con storno
-  contabile e pagamento negativo coerenti con le regole del dominio.
+  contabile, penale e pagamento negativo coerenti con le regole del dominio.
 
 Uso:  uv run python -m pw26.backend.genera --db data/golfo.db --prenotazioni 6000
 """
@@ -39,6 +43,14 @@ IVA_DEFAULT = 8
 TIPOLOGIE_VEICOLO = {2, 11, 14, 26, 33, 34, 37}
 QUOTA_ANNULLATE = 0.05  # campione dimostrativo, non derivato dai dati di riferimento
 MODALITA_ONLINE = 6
+ID_BIGLIETTO_PENALE = 246  # "PENALE ANNULLAMENTO" (dati di riferimento)
+IVA_PENALE = 74  # non soggetta: l'aliquota prevalente delle penali nel gestionale di riferimento
+ID_LISTINO_SISTEMA = 9000  # listino dei biglietti di sistema (penale), sintetico
+PENALI_SINTETICHE = ((0, 50.0), (2, 30.0), (24, 20.0), (72, 10.0))  # (ore minime alla partenza, % penale): valori dimostrativi
+MINUTI_VALIDITA_LINK = 60  # validità di un link di pagamento (valore predefinito del gestionale di riferimento)
+QUOTA_ATTESA_RECENTI = 0.15  # quota delle prenotazioni in attesa con link ancora valido (dimostrativa)
+QUOTA_RITIRATE = 0.98  # prenotazioni con pagamento scaduto poi ritirate (nel riferimento sono la quasi totalità)
+ADESSO_DATI = datetime.combine(OGGI, time(12, 0))
 PORTI_PASSEGGERI = {1, 2, 41, 44, 47}  # Napoli, Casamicciola, Ischia, Pozzuoli, Procida (escluse linee merci speciali)
 
 
@@ -97,6 +109,22 @@ class Generatore:
             idt = int(r["id_tipologia_passeggero"])
             self.inserisci("passeggeri_tipologie", {"id_tipologia_passeggero": idt, "id_macro_tipologia_passeggero": valore(r["id_macro_tipologia_passeggero"])})
             self.inserisci("passeggeri_tipologie_testi", {"id_tipologia_passeggero": idt, "id_lingua": 1, "nome": r["nome"], "um": r["um"]})
+
+    def genera_configurazione_contabile(self) -> None:
+        """IVA per biglietto e tratta, listino di sistema della penale e parametri delle penali (tutti sintetici)."""
+        tratte = [r[0] for r in self.db.execute("SELECT id_tratta FROM tratte ORDER BY id_tratta")]
+        for id_big, tipo in self.db.execute("SELECT id_biglietto, id_tipologia_passeggero FROM biglietti ORDER BY id_biglietto").fetchall():
+            id_iva = IVA_PENALE if id_big == ID_BIGLIETTO_PENALE else IVA_PER_TIPOLOGIA.get(tipo, IVA_DEFAULT)
+            for t in tratte:
+                self.inserisci("biglietti_tratte_ive", {"id_biglietto": id_big, "id_tratta": t, "id_iva": id_iva})
+        for t in tratte:
+            for a, perc in PENALI_SINTETICHE:
+                self.inserisci("tratte_parametri_annullamento", {"id_tratta": t, "a": a, "percentuale": perc})
+        self.inserisci("listini_codici", {"id_listino": ID_LISTINO_SISTEMA, "id_stagione": 7, "codice": "SYSTEM", "listino_agenzia": 0})
+        id_tariffa = self.db.execute("SELECT id_tariffa FROM tariffe WHERE codice = 'ORD'").fetchone()[0]
+        id_dett = self.inserisci("listini_dettaglio", {"id_listino": ID_LISTINO_SISTEMA, "id_biglietto": ID_BIGLIETTO_PENALE, "id_tariffa": id_tariffa})
+        id_log = self.inserisci("listini_dettaglio_log", {"id_dettaglio": id_dett, "prezzo": 0, "prezzo_ar": 0, "prezzo_prevendita": 0})
+        self.db.execute("UPDATE listini_dettaglio SET id_log = ? WHERE id_dettaglio = ?", (id_log, id_dett))
 
     def genera_prezzi(self) -> None:
         prezzi = self.cal["prezzi"]
@@ -188,6 +216,9 @@ class Generatore:
             creata = min(creata, limite)
             id_cliente = self.rnd.choice(clienti)
             stato = 1 if self.rnd.random() < self.cal["quota_stato_prenotazione"]["1"] else 0
+            link_valido = stato == 1 and partenza > ADESSO_DATI and self.rnd.random() < QUOTA_ATTESA_RECENTI
+            if link_valido:  # in attesa del pagamento del cliente: link generato da pochi minuti
+                creata = ADESSO_DATI - timedelta(minutes=self.rnd.randint(5, MINUTI_VALIDITA_LINK - 10))
             scelte: dict[int, list] = {}
             for _ in range(max(1, round(self.rnd.gauss(self.cal["righe_medie_per_prenotazione"], 2)))):
                 tipo = self.rnd.choices(tipi, [mix.get(str(t), 0.01) for t in tipi])[0]
@@ -208,7 +239,7 @@ class Generatore:
                 continue
             id_pren = self.inserisci("prenotazioni", {
                 "data": creata.isoformat(sep=" "), "created_at": creata.isoformat(sep=" "),
-                "stato": stato, "numero": f"P26{n:07d}", "id_anno": 2026, "id_cliente": id_cliente,
+                "stato": stato, "numero": f"P26{n:07d}" if stato == 0 else None, "id_anno": 2026, "id_cliente": id_cliente,
                 "password": hashlib.sha256(f"demo{n}".encode()).hexdigest(), "id_vettore_andata": 1,
             })
             totale = 0.0
@@ -223,13 +254,27 @@ class Generatore:
                 dettagli.append(riga)
                 totale += prezzo * qta
             id_mod = int(self.rnd.choices([m for m, _ in modalita], [q for _, q in modalita])[0])
-            # stato 1 = in attesa di pagamento: pagamento online avviato e non ancora concluso (non occupa posti)
-            self.inserisci("prenotazioni_pagamenti", {
+            # stato 1 = in attesa di pagamento (non occupa posti): link online ancora valido (pagamento stato 1) oppure
+            # scaduto (pagamento stato 2) e, quasi sempre, prenotazione poi ritirata (deleted_at), come nel riferimento
+            pagamento = {
                 "id_transazione": hashlib.md5(f"pag{n}".encode()).hexdigest()[:20], "id_prenotazione": id_pren,
-                "prezzo": round(totale, 2), "id_modalita": MODALITA_ONLINE if stato == 1 else id_mod, "id_cliente": id_cliente, "stato": stato,
+                "prezzo": round(totale, 2), "id_modalita": MODALITA_ONLINE if stato == 1 else id_mod, "id_cliente": id_cliente,
+                "stato": 0 if stato == 0 else 1 if link_valido else 2,
                 "data_transazione": creata.isoformat(sep=" "), "nome": self.fake.first_name(), "cognome": self.fake.last_name(),
                 "email": f"pagatore{n}@esempio.test", "prezzo_prevendita": 0, "importo_rimborsato": 0,
-            })
+            }
+            if stato == 1:
+                codice = hashlib.sha256(f"link{n}".encode()).hexdigest()[:16]
+                scadenza = creata + timedelta(minutes=MINUTI_VALIDITA_LINK)
+                pagamento.update({"paymentId": codice, "shopId": f"P{id_pren}", "nome": None, "cognome": None, "email": None,
+                                  "risposta": json.dumps({"esito": "in attesa" if link_valido else "scaduto",
+                                                          "link": f"https://pagamenti.esempio.test/paybylink/{codice}",
+                                                          "scadenza": scadenza.isoformat(sep=" ", timespec="seconds")})})
+                if not link_valido and self.rnd.random() < QUOTA_RITIRATE:
+                    ritirata = scadenza.isoformat(sep=" ", timespec="seconds")
+                    self.db.execute("UPDATE prenotazioni SET deleted_at = ? WHERE id_prenotazione = ?", (ritirata, id_pren))
+                    self.db.execute("UPDATE prenotazioni_dettaglio SET deleted_at = ? WHERE id_prenotazione = ?", (ritirata, id_pren))
+            self.inserisci("prenotazioni_pagamenti", pagamento)
             if stato == 0 and partenza.date() <= OGGI:
                 n_mov += 1
                 id_mov = self.inserisci("movimenti_biglietti", {
@@ -249,8 +294,8 @@ def genera_annullamenti(percorso: Path, seme: int, quota: float = QUOTA_ANNULLAT
 
     rnd = random.Random(seme + 1)
     b = Biglietteria(percorso)
-    candidati = b.db.execute("SELECT numero, created_at FROM prenotazioni WHERE stato = 0 AND id_movimento IS NULL "
-                             "AND id_prenotazione_master IS NULL ORDER BY id_prenotazione").fetchall()
+    candidati = b.db.execute("SELECT numero, created_at FROM prenotazioni WHERE stato = 0 AND numero IS NOT NULL AND id_movimento IS NULL "
+                             "AND id_prenotazione_master IS NULL AND deleted_at IS NULL ORDER BY id_prenotazione").fetchall()
     scelti = sorted(rnd.sample(range(len(candidati)), k=max(1, round(len(candidati) * quota)))) if candidati else []
     n = 0
     for i in scelti:
@@ -271,6 +316,7 @@ def costruisci(percorso: Path, prenotazioni: int = 6000, clienti: int = 800, sem
     g = Generatore(db, seme)
     g.carica_riferimento()
     g.genera_prezzi()
+    g.genera_configurazione_contabile()  # dopo i prezzi: la penale ha prezzo 0 nel listino di sistema
     g.genera_prenotazioni(prenotazioni, g.genera_clienti(clienti))
     db.commit()
     db.close()

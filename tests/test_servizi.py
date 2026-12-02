@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from pw26.backend.pagamenti import GatewaySimulato
 from pw26.backend.servizi import Biglietteria, ErroreDominio, RigaRichiesta
 
 
@@ -52,7 +53,11 @@ def test_crea_e_annulla_prenotazione_aggiorna_disponibilita(db_copia: Path) -> N
     prima = {s.sezione: s.occupati for s in b.disponibilita(id_corsa)}
     cliente = b.cerca_clienti("esempio.test")[0]
     p = b.crea_prenotazione(id_corsa, cliente.id_cliente, [RigaRichiesta(codice_biglietto="DCKA", quantita=2)])
-    assert p.stato == "attiva" and p.totale > 0 and b.dettaglio_prenotazione(p.numero).numero == p.numero
+    assert p.stato == "in attesa di pagamento" and p.numero is None and p.totale > 0
+    assert sum(s.occupati for s in b.disponibilita(id_corsa)) == pytest.approx(sum(prima.values()))  # in attesa: nessun posto occupato
+    esito = GatewaySimulato(b).paga(b.genera_link_pagamento(p.id_prenotazione).link)
+    p = b.dettaglio_prenotazione(esito.numero)
+    assert p.stato == "confermata" and p.pagamento.stato == "ricevuto" and p.pagato == p.totale
     dopo = {s.sezione: s.occupati for s in b.disponibilita(id_corsa)}
     assert sum(dopo.values()) == pytest.approx(sum(prima.values()) + 2)
     annullata = b.annulla_prenotazione(p.numero)
@@ -67,8 +72,9 @@ def test_capacita_superata_rifiutata(db_copia: Path) -> None:
     id_corsa = corsa_prenotabile(b)
     cliente = b.cerca_clienti("esempio.test")[0]
     with pytest.raises(ErroreDominio, match="Posti insufficienti"):
-        for _ in range(30):
-            b.crea_prenotazione(id_corsa, cliente.id_cliente, [RigaRichiesta(codice_biglietto="DCKA", quantita=50)])
+        for _ in range(30):  # le prenotazioni occupano posti solo dopo il pagamento e la conferma
+            p = b.crea_prenotazione(id_corsa, cliente.id_cliente, [RigaRichiesta(codice_biglietto="DCKA", quantita=50)])
+            GatewaySimulato(b).paga(b.genera_link_pagamento(p.id_prenotazione).link)
 
 
 def test_ricerca_cliente_troppo_corta(db_base: Path) -> None:
