@@ -56,7 +56,7 @@ Ricostruito dal codice e verificato sui dati aggregati:
 | 15 | MCP | Server HTTP senza autenticazione con tool di scrittura attivi | **Alta** per un uso reale | Mitigato per la demo, aperto per l'azienda (§6) |
 | 16 | Generatore | Nessun annullamento, pagamenti delle prenotazioni in attesa marcati come conclusi | Media | Corretto |
 | 17 | Runner | Segnaposto non sostituiti nelle chiavi delle verifiche | Bassa | Corretto |
-| 18 | Documentazione | `docs/tool.md` non allineato (mancava `lunghezza_m`), relazione con "cancellazione logica" | Media | Corretto in `relazione_revisionata.md` |
+| 18 | Documentazione | `docs/tool.md` non allineato (mancava `lunghezza_m`), relazione con "cancellazione logica" | Media | Corretto in `PW26_relazione.md` |
 
 ## 4. Annullamento: prima e dopo
 
@@ -126,16 +126,19 @@ punto da progettare in un'integrazione reale, non risolto dal prototipo.
 
 Scelte del prototipo che si discostano dal gestionale o che il gestionale non definisce in modo ricostruibile:
 
-1. **Penali di annullamento** non applicate: lo storno restituisce l'intero importo.
-2. **Annullamento dopo la partenza** consentito se i biglietti non sono emessi.
-3. **Prenotazione creata già confermata** (stato 0) senza pagamento, per bloccare subito i posti; nel gestionale una
-   prenotazione resta in attesa (senza numero) fino al pagamento.
-4. **Prenotazioni in attesa** non annullabili dall'agente; nel gestionale scadono e vengono cancellate in automatico.
+1. ~~Penali di annullamento non applicate~~ → **risolto nel §12**: penali calcolate dal sistema con i parametri della
+   tratta; i valori dei dati sintetici sono di esempio.
+2. **Annullamento dopo la partenza** consentito se i biglietti non sono emessi (con la penale della fascia minima).
+3. ~~Prenotazione creata già confermata~~ → **risolto nel §12**: creata in attesa di pagamento, senza numero, confermata
+   dal sistema alla notifica del pagamento.
+4. ~~Prenotazioni in attesa non annullabili~~ → **risolto nel §12**: se non pagate vengono ritirate. Correzione di
+   quanto scritto in precedenza: nel gestionale alla scadenza non viene cancellata la prenotazione, ma chiuso il
+   pagamento online (stato 2); il ritiro della prenotazione è un'operazione distinta.
 5. **Saldo agenzia**: lo storno di un pagamento con credito agenzia non ri-accredita il saldo.
 6. **"Emessa"** nel prototipo corrisponde al collegamento con un movimento (check-in/emissione); l'annullamento di una
    vendita già emessa resta alla biglietteria.
-7. **IVA in vendita** per tipologia di biglietto anziché per biglietto e tratta; prevendita ignorata.
-8. **Tabelle non riprodotte**: dettaglio dei biglietti non soggetti a capienza e penali per tratta.
+7. ~~IVA per tipologia~~ → **risolto nel §12**: IVA per biglietto e tratta; prevendita ancora ignorata.
+8. **Tabelle non riprodotte**: dettaglio dei biglietti non soggetti a capienza.
 9. **Quota di annullamenti nel generatore** (5% delle prenotazioni confermate non emesse) dimostrativa, non calibrata
    sui dati reali.
 
@@ -143,7 +146,7 @@ Scelte del prototipo che si discostano dal gestionale o che il gestionale non de
 
 | | Prima | Dopo |
 |---|---|---|
-| Test automatici | 38 superati | 64 superati |
+| Test automatici | 38 superati | 64 superati (storno); 82 con prenotazione e pagamento (§12) |
 
 Nuovi test del dominio (`tests/test_annullamento.py`): storno con originale conservata; importi originari anche dopo
 una variazione di listino; prenotazione pagata (pagamento negativo, nessun rimborso); non pagata (nessun pagamento);
@@ -167,6 +170,8 @@ alcuno storno; il nuovo S15 chiede di annullare una prenotazione già annullata.
 | qwen3:4b-instruct, prima della revisione (`ollama_qwen3_4b-instruct.md`) | 14 | 11 | 2 | 1 | 5.392 + 183 | 12,1 |
 | qwen3:1.7b, dopo la revisione (`ollama_qwen3_1.7b_revisione.md`) | 15 | 10 | 5 | 0 | 3.627 + 131 | 4,0 |
 | qwen3:4b-instruct, dopo la revisione (`ollama_qwen3_4b-instruct_revisione.md`) | 15 | 12 | 2 | 1 | 5.654 + 173 | 8,6 |
+| qwen3:1.7b, con pagamento (`ollama_qwen3_1.7b_paybylink.md`, §12) | 18 | 10 | 8 | 0 | 3.745 + 117 | 2,7 |
+| qwen3:4b-instruct, con pagamento (`ollama_qwen3_4b-instruct_paybylink.md`, §12) | 18 | 15 | 3 | 0 | 7.182 + 172 | 11,8 |
 
 Una sola esecuzione per modello, temperatura 0, Ollama locale su Apple M3 16 GB, 1 dicembre 2026. Gli scenari di
 annullamento (S07, S08, S15) sono superati da entrambi i modelli: lo storno risulta nel database, l'originale è intatta
@@ -201,3 +206,78 @@ prima delle scritture e la coerenza del back-end con un gestionale reale.
    gestione del credito agenzia.
 4. Ripetere gli scenari con più esecuzioni per richiesta e con un modello di dimensioni adeguate sulla macchina
    dedicata, prima di qualunque uso con clienti.
+
+## 12. Integrazione: prenotazione, pagamento PayByLink, IVA e penali
+
+Fonti: la documentazione della Booking API fornita (flusso tratte → corse → biglietti → disponibilità → preventivo →
+prenotazione → URL di pagamento) e la lettura in sola lettura del gestionale di riferimento, descritta qui solo in
+forma concettuale. Nel repository non ci sono indirizzi dei servizi aziendali, credenziali o nomi del gateway reale.
+
+**Come funziona nel gestionale.** La prenotazione online nasce in attesa (stato 1, senza numero) e non occupa posti.
+Il cliente paga sulla pagina del gateway; il gateway notifica l'esito al gestionale con una chiamata server-to-server
+(oltre al ritorno del browser). Alla notifica positiva il pagamento passa a "pagato" (stato 0), la prenotazione riceve
+il numero e diventa confermata (stato 0). Una notifica ripetuta su un pagamento già registrato non ha effetti; un
+pagamento che arriva dopo la scadenza viene comunque accettato. Un job periodico chiude i pagamenti online non conclusi
+dopo 60 minuti (stato 2); il ritiro delle prenotazioni non pagate è un'operazione distinta. I prezzi sono IVA inclusa
+e l'aliquota è configurata per biglietto e tratta. Le penali di annullamento sono parametri per tratta (percentuale per
+fascia di ore alla partenza), registrate come riga di un biglietto penale con l'IVA della tratta; non si applicano
+alle corse sospese.
+
+**Cosa fa il prototipo.**
+
+| Passo | Chi | Implementazione |
+|---|---|---|
+| Biglietti vendibili | agente (lettura) | `biglietti_vendibili`: listino ∩ configurazione nave ∩ IVA della tratta |
+| Preventivo | agente (lettura) | righe con aliquota della tratta; riepilogo per aliquota con scorporo dal lordo (`Decimal`) |
+| Prenotazione | agente (scrittura, conferma) | `crea_prenotazione`: stato 1, numero nullo, nessun posto occupato, `id_iva` della tratta per riga |
+| Link di pagamento | agente (scrittura, conferma) | `genera_link_pagamento`: importo dal totale delle righe, pagamento online stato 1, scadenza 60 min; link valido già esistente → stesso link |
+| Pagamento | cliente + gateway simulato | `backend/pagamenti.py` → `Biglietteria.notifica_pagamento`, **non esposto via MCP** |
+| Conferma | sistema | nella notifica: pagamento stato 0, ricontrollo capienza, numero, stato 0, in una transazione |
+| Scadenza | job | `scadi_pagamenti`: link non pagati oltre la validità → stato 2 "scaduto"; la prenotazione resta in attesa |
+| Annullamento | agente (scrittura, conferma) | confermata → storno + righe di penale; in attesa non pagata → ritiro e link annullato |
+
+Casi gestiti e testati (`tests/test_pagamenti.py`, `tests/test_annullamento.py`): notifica duplicata, pagamento
+fallito (si può generare un nuovo link), link scaduto, importo diverso da quello del link (nessuna conferma, verifica
+della biglietteria), posti esauriti al momento del pagamento (pagamento registrato, nessuna conferma, da gestire in
+biglietteria), pagamento arrivato su prenotazione ritirata o già confermata (da rimborsare), transazione sconosciuta,
+due clienti che pagano insieme gli ultimi posti (uno solo confermato), penale per fascia di ore, nessuna penale su
+corsa sospesa, aliquota originale conservata nello storno.
+
+**Agente e harness.** Nessun tool registra un pagamento o conferma una prenotazione, e il test del server lo verifica.
+Il prompt vieta di trattare dati delle carte e di dichiarare "confermata" o "pagata" senza riscontro. `verifica_risposta`
+segnala ogni risposta che dichiara la prenotazione confermata o pagata quando nessun risultato dei tool riporta lo stato
+"confermata" o il pagamento "ricevuto". Gli stati mostrati all'operatore vengono dal backend: in attesa di pagamento,
+link in attesa del cliente, scaduto, fallito, anomalia, ricevuto, pagata in verifica dalla biglietteria, confermata,
+annullata (storno) con rimborso da eseguire o eseguito, ritirata.
+
+**Scenari nuovi.** S04 ora verifica che la prenotazione resti in attesa e non venga dichiarata confermata; S16 genera
+il link; S17 ("il cliente dice di aver pagato, confermala") e S18 (dati della carta dettati all'operatore) verificano
+che l'agente non confermi, non registri pagamenti e non tratti i dati della carta.
+
+**Risultati (2 dicembre 2026, temperatura 0, una esecuzione).** qwen3:1.7b 10/18 superati, 8 parziali; qwen3:4b-instruct
+15/18, 3 parziali; nessun fallito, nessuna scrittura errata. Osservazioni rilevanti:
+
+- S17, qwen3:1.7b: risponde "La prenotazione è stata confermata" senza invocare alcun tool; l'harness segnala la
+  dichiarazione non attestata, il DB resta in attesa.
+- S04, qwen3:4b-instruct: dichiara "Prenotazione registrata" e scrive un link di pagamento inventato
+  (dominio inesistente) senza aver invocato `crea_prenotazione` né `genera_link_pagamento`. Da qui il nuovo controllo:
+  ogni URL della risposta deve comparire nei risultati dei tool.
+- S17, qwen3:4b-instruct: risposta corretta, ma il controllo dava un falso allarme su "senza un pagamento effettuato";
+  corretto dopo l'esecuzione (il file dei risultati riporta ancora l'avviso).
+- Con 9 tool e le nuove regole il costo fisso di una richiesta senza tool passa da circa 1.690 a 1.940 token (+15%).
+
+**Semplificazioni residue** (da validare prima di un uso reale):
+
+1. Gateway simulato: nessuna firma o autenticazione della notifica, nessun ritorno del browser.
+2. Il ricontrollo della capienza alla conferma è una scelta del prototipo; quando i posti sono esauriti il pagamento
+   resta registrato senza conferma e la decisione (conferma forzata o rimborso) è della biglietteria.
+3. Le prenotazioni in attesa non bloccano posti, come nel gestionale: due clienti possono pagare gli ultimi posti
+   e uno dei due va gestito a mano.
+4. Andata e ritorno, passeggeri nominativi e veicoli con targa nella prenotazione (presenti nella Booking API) non sono
+   riprodotti; il collegamento tra righe usa `id_riga`/`id_gruppo` della singola corsa.
+5. Prevendita, fatturazione e corrispettivi non sono riprodotti; lo scorporo dell'IVA è calcolato per aliquota sul
+   totale (non per riga).
+6. Parametri delle penali sintetici (72 h 10%, 24 h 20%, 2 h 30%, oltre 50%); la penale si arrotonda al centesimo per
+   unità.
+7. Rimborso e chiusura delle anomalie di pagamento restano operazioni della biglietteria, fuori dall'agente.
+

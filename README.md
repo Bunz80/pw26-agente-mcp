@@ -24,7 +24,7 @@ Ogni milestone è verificabile (test o artefatto).
 |---|---|
 | M0 | Repository, struttura, piano |
 | M1 | Schema ER + base dati + dati sintetici |
-| M2 | Server MCP: 7 tool con schema I/O + test |
+| M2 | Server MCP: 9 tool con schema I/O + test |
 | M3 | Astrazione provider (Ollama + cloud free tier) |
 | M4 | Ciclo agentico: max iterazioni, stop, errori, HITL |
 | M5 | Log strutturato JSONL con token + CLI |
@@ -51,7 +51,7 @@ uv run python -m pw26.mcp_server.server --http --host 0.0.0.0 --sola-lettura   #
 uv run python -m pw26.mcp_server.documenta                       # rigenera docs/tool.md dagli schemi reali
 ```
 
-7 tool (5 di lettura, 2 di scrittura eseguiti solo dopo la conferma dell'operatore): vedi [`docs/tool.md`](docs/tool.md).
+9 tool (6 di lettura, 3 di scrittura eseguiti solo dopo la conferma dell'operatore): vedi [`docs/tool.md`](docs/tool.md).
 La logica di dominio è in `src/pw26/backend/servizi.py`, indipendente dal protocollo; il server MCP è un adattatore sottile.
 Il modello non accede mai alla base dati: può solo invocare questi tool.
 
@@ -65,7 +65,21 @@ aziendale richiede autenticazione e autorizzazione per operatore sul server, TLS
 contabile, cioè una prenotazione collegata (`id_prenotazione_master`) con le stesse righe a quantità negativa, causale
 di annullamento e importi originari; se la prenotazione era pagata lo storno porta un pagamento negativo (somma da
 restituire). Il rimborso al cliente è un'operazione separata, non eseguita dall'agente. Tutto avviene in una
-transazione SQLite `BEGIN IMMEDIATE`, che impedisce doppi storni e overbooking con richieste concorrenti.
+transazione SQLite `BEGIN IMMEDIATE`, che impedisce doppi storni e overbooking con richieste concorrenti. Lo storno
+contiene le righe di penale calcolate dal sistema (parametri della tratta e ore mancanti alla partenza).
+
+**Prenotazione e pagamento (PayByLink simulato).** `crea_prenotazione` registra la prenotazione in attesa di
+pagamento (senza numero, non occupa posti); `genera_link_pagamento` restituisce il link con l'importo calcolato dal
+sistema. Il cliente paga sul gateway, che notifica il gestionale: il sistema registra il pagamento, ricontrolla i posti,
+assegna il numero e conferma. Nessun tool registra pagamenti o conferma: il gateway è simulato fuori dall'agente.
+Prezzi IVA inclusa, aliquota per biglietto e tratta, riepilogo con scorporo.
+
+```bash
+uv run python -m pw26.backend.pagamenti paga <codice-o-link>              # il cliente paga: conferma automatica
+uv run python -m pw26.backend.pagamenti paga <codice> --fallito           # pagamento rifiutato
+uv run python -m pw26.backend.pagamenti paga <codice> --importo 10        # importo non corrispondente
+uv run python -m pw26.backend.pagamenti scadi                             # job: chiude i link scaduti (60 min)
+```
 
 ### Agente
 
@@ -89,12 +103,13 @@ registrato solo nel log), `PW26_DB` (base dati alternativa). Per i modelli Qwen3
 | Astrazione dal fornitore | `harness/modello.py`: `OllamaFornitore`, `OpenAICompatibileFornitore`, `FintoFornitore` (test) |
 
 Oltre ai requisiti, dopo ogni risposta l'harness mostra le **operazioni sui dati realmente eseguite** e segnala le
-incoerenze (`verifica_risposta`): azioni dichiarate ma non eseguite, orari assenti dai risultati dei tool.
+incoerenze (`verifica_risposta`): azioni dichiarate ma non eseguite, orari assenti dai risultati dei tool, prenotazione
+dichiarata confermata o pagata senza che un risultato del backend lo attesti.
 
 ### Scenari di test
 
 ```bash
-uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b            # 15 scenari, qualche minuto
+uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b            # 18 scenari, qualche minuto
 uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b --solo S04,S05
 uv run python -m pw26.harness.scenari --modello ollama:qwen3:1.7b --etichetta revisione   # non sovrascrive le esecuzioni precedenti
 ```
@@ -110,8 +125,10 @@ JSONL per scenario in `logs/scenari/`.
 | qwen3:4b-instruct, controlli estesi | 14 | 11 | 2 | 1 |
 | qwen3:1.7b, revisione delle logiche di annullamento | 15 | 10 | 5 | 0 |
 | qwen3:4b-instruct, revisione delle logiche di annullamento | 15 | 12 | 2 | 1 |
+| qwen3:1.7b, prenotazione con pagamento (PayByLink simulato) | 18 | 10 | 8 | 0 |
+| qwen3:4b-instruct, prenotazione con pagamento (PayByLink simulato) | 18 | 15 | 3 | 0 |
 
-Le ultime due righe (file `*_revisione.md`) sono successive allo storno contabile e al nuovo scenario S15; le
+Le righe `*_revisione.md` sono successive allo storno contabile (S15), le ultime due (`*_paybylink.md`) al flusso di pagamento (S16–S18); le
 precedenti restano come storico. Una sola esecuzione per modello: il confronto è indicativo (vedi
 [`docs/revisione-tecnica.md`](docs/revisione-tecnica.md)).
 
@@ -119,7 +136,7 @@ precedenti restano come storico. Una sola esecuzione per modello: il confronto �
 
 | Tipo | Origine |
 |---|---|
-| Struttura (30 tabelle) | Derivata dal nucleo di un gestionale di biglietteria reale (`src/pw26/backend/schema.sql`) |
+| Struttura (32 tabelle) | Derivata dal nucleo di un gestionale di biglietteria reale (`src/pw26/backend/schema.sql`) |
 | Riferimento: porti, navi, tratte, orari 2026, configurazioni, listini | `data/riferimento/*.csv` |
 | Prezzi | Medie aggregate perturbate ±8% e arrotondate (`data/calibrazione.json`) |
 | Clienti, targhe, prenotazioni, biglietti, pagamenti | **Generati** con Faker, calibrati solo su quote percentuali aggregate |
@@ -133,12 +150,12 @@ Il generatore rispetta i vincoli della biglietteria di riferimento: biglietti ve
 | Documentazione dei tool (schemi, esempi reali) | [`docs/tool.md`](docs/tool.md) |
 | Diagrammi UML ed ER (Mermaid, SVG, PNG) | [`docs/diagrammi/`](docs/diagrammi/diagrammi.md) |
 | Screenshot della CLI con i log delle sessioni | [`docs/screenshot/`](docs/screenshot) |
-| Relazione (sorgente) | [`docs/relazione/relazione.md`](docs/relazione/relazione.md) (originale), [`docs/relazione/relazione_revisionata.md`](docs/relazione/relazione_revisionata.md) (in revisione) |
+| Relazione (sorgente) | [`docs/relazione/PW26_relazione.md`](docs/relazione/PW26_relazione.md); `relazione.md` è la versione precedente alla revisione |
 | Revisione tecnica e funzionale | [`docs/revisione-tecnica.md`](docs/revisione-tecnica.md) |
 | Relazione impaginata nel template ufficiale | `docs/relazione/PW26_relazione.docx` |
 
 ```bash
-uv run --with python-docx python docs/relazione/impagina.py      # rigenera il .docx da relazione.md
+uv run --with python-docx python docs/relazione/impagina.py      # rigenera il .docx da PW26_relazione.md
 ```
 
 ## Uso di assistenti AI

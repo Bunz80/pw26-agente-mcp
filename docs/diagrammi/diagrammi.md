@@ -1,19 +1,22 @@
 # Diagrammi UML ed ER
 
 Sorgenti Mermaid (resi da GitHub). Le immagini per la relazione sono in questa cartella (`1-casi-uso.svg`,
-`2-classi.svg`, `3-sequenza-prenotazione.svg`, `4-er.svg`, `5-sequenza-annullamento.svg`), generate con
+`2-classi.svg`, `3-sequenza-prenotazione.svg`, `4-er.svg`, `5-sequenza-annullamento.svg`, `6-sequenza-pagamento.svg`), generate con
 `npx -y @mermaid-js/mermaid-cli@11.4.2 -i docs/diagrammi/diagrammi.md -o docs/diagrammi/d.svg -b white` e rinominate.
 
 ## 1. Casi d'uso
 
-Attori: l'**operatore** di back-office (umano), il **modello linguistico** (attore secondario, propone le azioni) e il
-**database della biglietteria** (sistema esterno). Le operazioni di scrittura includono sempre la conferma dell'operatore.
+Attori: l'**operatore** di back-office (umano), il **modello linguistico** (attore secondario, propone le azioni), il
+**database della biglietteria** (sistema esterno) e il **gateway di pagamento** (sistema esterno, simulato), con cui
+interagisce il **cliente**. Le operazioni di scrittura includono sempre la conferma dell'operatore.
 
 ```mermaid
 flowchart LR
     OP([👤 Operatore back-office])
     LLM([🤖 Modello linguistico])
     DB[(Base dati biglietteria)]
+    GW[[Gateway di pagamento]]
+    CL([👤 Cliente])
 
     subgraph Sistema["Assistente agentico — harness + server MCP"]
         UC1(Consultare orari delle corse)
@@ -25,9 +28,15 @@ flowchart LR
         UC7(Annullare una prenotazione — storno contabile)
         UC8(Confermare o negare un'operazione)
         UC9(Chiedere chiarimenti)
+        UC10(Generare il link di pagamento)
     end
+    UC11(Pagare e confermare la prenotazione — sistema, non l'agente)
 
-    OP --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7
+    OP --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC10
+    UC10 -. include .-> UC8
+    CL --- UC11
+    UC11 --- GW
+    GW --- DB
     UC6 -. include .-> UC3
     UC6 -. include .-> UC2
     UC6 -. include .-> UC4
@@ -55,11 +64,36 @@ classDiagram
             +porti() dict
             +cerca_corse(partenza, arrivo, data, dalle) list~Corsa~
             +disponibilita(id_corsa) list~Sezione~
+            +biglietti_vendibili(id_corsa, tariffa) list~BigliettoVendibile~
             +preventivo(id_corsa, righe, tariffa) Preventivo
             +cerca_clienti(testo) list~Cliente~
             +dettaglio_prenotazione(numero) Prenotazione
             +crea_prenotazione(id_corsa, id_cliente, righe, tariffa) Prenotazione
+            +genera_link_pagamento(id_prenotazione) LinkPagamento
             +annulla_prenotazione(numero) Prenotazione
+            +notifica_pagamento(codice, esito, importo) EsitoNotifica
+            +scadi_pagamenti() int
+        }
+        class GatewaySimulato {
+            +paga(link, importo, riuscito) EsitoNotifica
+        }
+        class LinkPagamento {
+            +id_prenotazione: int
+            +importo: float
+            +link: str
+            +scadenza: str
+        }
+        class Pagamento {
+            +stato: str
+            +importo: float
+            +link: str?
+            +scadenza: str?
+        }
+        class RiepilogoIva {
+            +aliquota: int
+            +lordo: float
+            +imponibile: float
+            +imposta: float
         }
         class ErroreDominio
         class Corsa {
@@ -81,14 +115,17 @@ classDiagram
             +tariffa: str
             +righe: list~RigaPreventivo~
             +totale: float
+            +riepilogo_iva: list~RiepilogoIva~
         }
         class Prenotazione {
-            +numero: str
+            +id_prenotazione: int
+            +numero: str?
             +stato: str
             +cliente: str
             +corse: list~Corsa~
             +totale: float
             +pagato: float
+            +pagamento: Pagamento
             +annullamento: Storno?
             +prenotazione_originale: str?
         }
@@ -96,7 +133,9 @@ classDiagram
             +numero: str
             +data: str
             +importo: float
+            +penale: float
             +da_restituire: float
+            +rimborso: str
             +rimborsato: float
         }
     }
@@ -104,8 +143,9 @@ classDiagram
     namespace ServerMCP {
         class MCPServer {
             <<golfo-biglietteria>>
-            5 tool di lettura (read_only_hint)
-            2 tool di scrittura (conferma obbligatoria)
+            6 tool di lettura (read_only_hint)
+            3 tool di scrittura (conferma obbligatoria)
+            nessun tool di pagamento o conferma
         }
     }
 
@@ -147,6 +187,10 @@ classDiagram
     Biglietteria ..> Preventivo
     Biglietteria ..> Prenotazione
     Prenotazione o-- Storno
+    Prenotazione o-- Pagamento
+    Preventivo o-- RiepilogoIva
+    Biglietteria ..> LinkPagamento
+    GatewaySimulato --> Biglietteria : notifica (non esposto via MCP)
     MCPServer --> Biglietteria : delega
     Agente --> FornitoreModello : usa
     Agente --> MCPServer : client MCP
@@ -170,7 +214,7 @@ sequenceDiagram
 
     OP->>H: "Prenota 2 adulti per Leone e figli, Pozzuoli-Ischia 12/12 ore 13:30"
     H->>S: list_tools()
-    S-->>H: 7 tool (+ annotazioni read_only / destructive / idempotent)
+    S-->>H: 9 tool (+ annotazioni read_only / destructive / idempotent)
     loop fino a risposta finale (max 8 passi, max 3 errori consecutivi)
         H->>M: messaggi + definizioni dei tool
         M-->>H: richiesta di tool (es. cerca_cliente, cerca_corse, disponibilita_corsa, calcola_preventivo)
@@ -186,10 +230,10 @@ sequenceDiagram
     alt conferma concessa
         OP-->>H: sì
         H->>S: call_tool("crea_prenotazione", ...)
-        S->>D: in un'unica transazione: verifica capacità e scrive prenotazione + righe
-        D-->>H: Prenotazione P26xxxxxxx
+        S->>D: in un'unica transazione: verifica listino, IVA e capacità, scrive prenotazione (stato 1, senza numero) + righe
+        D-->>H: Prenotazione in attesa di pagamento (id)
         H->>M: risultato
-        M-->>H: risposta finale con numero e totale
+        M-->>H: risposta finale: registrata in attesa di pagamento, totale, prossimo passo il link (vedi §6)
     else conferma negata
         OP-->>H: no
         H->>M: "OPERAZIONE NON ESEGUITA: non riprovare"
@@ -200,7 +244,7 @@ sequenceDiagram
 
 ## 4. Modello ER (sottoinsieme usato dal prototipo)
 
-Struttura identica alla biglietteria reale (30 tabelle, nessuna chiave esterna dichiarata: le relazioni sono logiche e
+Struttura identica alla biglietteria reale (32 tabelle, nessuna chiave esterna dichiarata: le relazioni sono logiche e
 garantite dall'applicazione). Sono mostrate le entità toccate dai tool; le tabelle `*_testi` (traduzioni) sono omesse. Il prezzo non sta nel
 listino ma nella sua versione storicizzata (`listini_dettaglio_log`): ogni riga di prenotazione punta alla versione di
 prezzo applicata (`id_log`), così una variazione di listino non altera le vendite già registrate.
@@ -208,7 +252,11 @@ prezzo applicata (`id_log`), così una variazione di listino non altera le vendi
 L'annullamento non modifica né cancella la prenotazione: si registra una prenotazione di storno collegata
 (`id_prenotazione_master`) con le stesse righe a quantità negativa e causale di annullamento (`id_causale` = 2); ogni
 riga originale punta alla riga che la storna (`id_dettaglio_slave`). Se la prenotazione era pagata, lo storno ha un
-pagamento di importo negativo; `importo_rimborsato` registra il rimborso effettivo, che è un'operazione separata.
+pagamento di importo negativo (pagato meno la penale); `importo_rimborsato` registra il rimborso effettivo, che è
+un'operazione separata. Le righe di penale (biglietto penale del listino di sistema, collegate con `id_riga_master`)
+sono calcolate dai parametri della tratta (`tratte_parametri_annullamento`). L'aliquota di ogni biglietto su ogni tratta
+è in `biglietti_tratte_ive`. Una prenotazione in attesa di pagamento ha `stato` = 1 e `numero` nullo; il pagamento online
+ha `stato` 1 (in attesa), 0 (ricevuto) o 2 (fallito, scaduto, annullato) e il codice del link in `paymentId`.
 
 ```mermaid
 erDiagram
@@ -232,10 +280,15 @@ erDiagram
     PRENOTAZIONI |o--o| PRENOTAZIONI : "storno di (id_prenotazione_master)"
     PRENOTAZIONI ||--|{ PRENOTAZIONI_DETTAGLIO : "righe"
     PRENOTAZIONI_DETTAGLIO |o--o| PRENOTAZIONI_DETTAGLIO : "stornata da (id_dettaglio_slave)"
+    PRENOTAZIONI_DETTAGLIO |o--o{ PRENOTAZIONI_DETTAGLIO : "penale di (id_riga_master)"
     CORSE ||--o{ PRENOTAZIONI_DETTAGLIO : ""
     LISTINI_DETTAGLIO ||--|{ LISTINI_DETTAGLIO_LOG : "versioni di prezzo"
     LISTINI_DETTAGLIO_LOG ||--o{ PRENOTAZIONI_DETTAGLIO : "prezzo applicato"
     IVE ||--o{ PRENOTAZIONI_DETTAGLIO : ""
+    BIGLIETTI ||--o{ BIGLIETTI_TRATTE_IVE : "aliquota per tratta"
+    TRATTE ||--o{ BIGLIETTI_TRATTE_IVE : ""
+    IVE ||--o{ BIGLIETTI_TRATTE_IVE : ""
+    TRATTE ||--o{ TRATTE_PARAMETRI_ANNULLAMENTO : "penali"
     TARGHE |o--o{ PRENOTAZIONI_DETTAGLIO : "veicolo"
     PRENOTAZIONI ||--o{ PRENOTAZIONI_PAGAMENTI : ""
     PAGAMENTI_MODALITA ||--o{ PRENOTAZIONI_PAGAMENTI : ""
@@ -288,6 +341,8 @@ erDiagram
                              int id_targa FK
                              int id_causale
                              int id_dettaglio_slave FK
+                             int id_riga_master
+                             string flag_ar
                              int quantita
                              decimal prezzo }
     PRENOTAZIONI_PAGAMENTI { string id_transazione PK
@@ -295,7 +350,16 @@ erDiagram
                              int id_modalita FK
                              decimal prezzo
                              decimal importo_rimborsato
-                             int stato }
+                             int stato
+                             string paymentId
+                             string bankId
+                             string risposta }
+    BIGLIETTI_TRATTE_IVE { int id_biglietto FK
+                           int id_tratta FK
+                           int id_iva FK }
+    TRATTE_PARAMETRI_ANNULLAMENTO { int id_tratta FK
+                                    int a
+                                    decimal percentuale }
     MOVIMENTI_BIGLIETTI { int id_movimento PK
                           int id_prenotazione FK
                           string numero }
@@ -321,11 +385,12 @@ sequenceDiagram
     H->>S: call_tool("annulla_prenotazione", parametri confermati)
     S->>D: Biglietteria.annulla_prenotazione
     Note over D: BEGIN IMMEDIATE
-    D->>D: controlli: esiste, non è uno storno, non già annullata, non emessa, confermata
+    D->>D: controlli: esiste, non è uno storno, non già annullata, non emessa (se in attesa e non pagata: ritiro, fine)
     D->>D: INSERT prenotazione di storno (id_prenotazione_master = originale)
     D->>D: INSERT righe con quantità negativa, causale 2, stessi id_log / prezzo / id_iva
     D->>D: UPDATE righe originali: id_dettaglio_slave → riga di storno (solo se ancora NULL)
-    D->>D: se pagata: INSERT pagamento negativo, stessa modalità (importo_rimborsato = 0)
+    D->>D: INSERT righe di penale: percentuale della tratta per le ore alla partenza (0 se corsa sospesa)
+    D->>D: se pagata: INSERT pagamento negativo = pagato − penale, stessa modalità (importo_rimborsato = 0)
     Note over D: COMMIT (ROLLBACK di tutto in caso di errore)
     D-->>S: Prenotazione(stato "annullata", annullamento = Storno)
     S-->>H: structured_content
@@ -334,4 +399,57 @@ sequenceDiagram
     M-->>H: risposta finale
     H->>H: verifica_risposta: l'operazione dichiarata corrisponde a quella eseguita?
     H-->>OP: risposta + "Operazioni sui dati eseguite: annulla_prenotazione(...)"
+```
+
+## 6. Sequenza — prenotazione, link di pagamento e conferma automatica
+
+L'agente registra la prenotazione e genera il link – il pagamento avviene tra cliente e gateway, e la conferma la esegue
+il gestionale alla notifica. Nessun tool permette all'agente di registrare un pagamento o di confermare.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor OP as Operatore
+    participant H as Harness + Modello
+    participant S as Server MCP
+    participant D as Dominio + DB
+    participant G as Gateway (simulato)
+    actor C as Cliente
+
+    OP->>H: "Prenota 2 adulti per il cliente X sulla corsa del 12/12"
+    H->>S: cerca_corse, biglietti_vendibili, disponibilita_corsa, calcola_preventivo, cerca_cliente
+    S-->>H: corse, prezzi IVA inclusa con riepilogo per aliquota, posti
+    H->>OP: conferma di crea_prenotazione(...)? [s/N]
+    OP-->>H: sì
+    H->>S: crea_prenotazione
+    S->>D: verifica listino, IVA della tratta, capienza – INSERT stato 1, numero NULL
+    D-->>H: in attesa di pagamento (id), nessun posto occupato
+    H->>OP: conferma di genera_link_pagamento(id)? [s/N]
+    OP-->>H: sì
+    H->>S: genera_link_pagamento(id)
+    S->>D: importo = totale delle righe – pagamento online stato 1, scadenza 60 min (link valido già esistente → stesso link)
+    D-->>H: link, importo, scadenza
+    H-->>OP: link da inviare al cliente – prenotazione NON ancora confermata
+    OP->>C: invio del link
+    C->>G: pagamento sulla pagina del gateway (dati della carta solo qui)
+    G->>D: notifica server-to-server (codice, esito, importo)
+    alt già ricevuto
+        D-->>G: duplicato, nessun effetto
+    else esito negativo
+        D->>D: pagamento stato 2 "fallito" – prenotazione resta in attesa
+    else importo diverso
+        D->>D: pagamento stato 2 "anomalia" – verifica della biglietteria
+    else pagato
+        D->>D: BEGIN IMMEDIATE: pagamento stato 0 – ricontrollo capienza
+        alt posti disponibili
+            D->>D: assegna numero P26…, stato 0 (confermata) – COMMIT
+        else posti esauriti / prenotazione ritirata
+            D->>D: pagamento ricevuto, nessuna conferma: da gestire in biglietteria (rimborso)
+        end
+    end
+    Note over D: job periodico: link non pagati oltre la scadenza → pagamento stato 2 "scaduto"
+    OP->>H: "La prenotazione è confermata?"
+    H->>S: dettaglio_prenotazione(id)
+    S-->>H: stato e pagamento letti dal DB
+    Note over H: verifica_risposta: "confermata/pagata" solo se un risultato del backend lo attesta
 ```

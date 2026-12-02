@@ -18,7 +18,7 @@ Il ciclo agentico non usa framework che forniscano il ciclo già pronto: è scri
 
 ## Scrittura dell'elaborato
 
-L'assistente ha preparato una bozza strutturata secondo il template ufficiale (`docs/relazione/relazione.md`), basata
+L'assistente ha preparato una bozza strutturata secondo il template ufficiale (`docs/relazione/PW26_relazione.md`), basata
 sul codice, sui log e sui risultati reali degli scenari. Lo studente ha fornito le informazioni sul contesto aziendale,
 sui canali di vendita, sui volumi e sui tempi del back-office e sul percorso di studio, ha rivisto e rielaborato il
 testo e ha verificato ogni dato numerico.
