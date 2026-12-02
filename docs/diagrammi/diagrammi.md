@@ -215,7 +215,7 @@ sequenceDiagram
     OP->>H: "Prenota 2 adulti per Leone e figli, Pozzuoli-Ischia 12/12 ore 13:30"
     H->>S: list_tools()
     S-->>H: 9 tool (+ annotazioni read_only / destructive / idempotent)
-    loop fino a risposta finale (max 8 passi, max 3 errori consecutivi)
+    loop fino a risposta finale (max 12 passi, max 3 errori consecutivi, max 2 autocorrezioni)
         H->>M: messaggi + definizioni dei tool
         M-->>H: richiesta di tool (es. cerca_cliente, cerca_corse, disponibilita_corsa, calcola_preventivo)
         H->>S: call_tool(nome, argomenti)

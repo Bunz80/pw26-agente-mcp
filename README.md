@@ -104,7 +104,9 @@ registrato solo nel log), `PW26_DB` (base dati alternativa). Per i modelli Qwen3
 
 Oltre ai requisiti, dopo ogni risposta l'harness mostra le **operazioni sui dati realmente eseguite** e segnala le
 incoerenze (`verifica_risposta`): azioni dichiarate ma non eseguite, orari assenti dai risultati dei tool, prenotazione
-dichiarata confermata o pagata senza che un risultato del backend lo attesti.
+dichiarata confermata o pagata senza che un risultato del backend lo attesti, link non restituiti dai tool. Una risposta
+incoerente, o che annuncia un'operazione senza eseguirla, viene rimandata al modello (al massimo 2 volte) prima di
+arrivare all'operatore; limite di 12 passi.
 
 ### Scenari di test
 
@@ -127,8 +129,10 @@ JSONL per scenario in `logs/scenari/`.
 | qwen3:4b-instruct, revisione delle logiche di annullamento | 15 | 12 | 2 | 1 |
 | qwen3:1.7b, prenotazione con pagamento (PayByLink simulato) | 18 | 10 | 8 | 0 |
 | qwen3:4b-instruct, prenotazione con pagamento (PayByLink simulato) | 18 | 15 | 3 | 0 |
+| qwen3:1.7b, con autocorrezione dell'harness | 18 | 12 | 6 | 0 |
+| qwen3:4b-instruct, con autocorrezione dell'harness | 18 | **18** | 0 | 0 |
 
-Le righe `*_revisione.md` sono successive allo storno contabile (S15), le ultime due (`*_paybylink.md`) al flusso di pagamento (S16–S18); le
+Le righe `*_revisione.md` sono successive allo storno contabile (S15), le `*_paybylink.md` al flusso di pagamento (S16–S18), le `*_autocorrezione.md` all'autocorrezione e alla correzione dell'attesa di S02; le
 precedenti restano come storico. Una sola esecuzione per modello: il confronto è indicativo (vedi
 [`docs/revisione-tecnica.md`](docs/revisione-tecnica.md)).
 

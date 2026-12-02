@@ -470,7 +470,7 @@ async def esegui(self, richiesta: str) -> EsitoAgente:
 ```
 
 **Condizioni di arresto.** Il ciclo termina sempre per uno di quattro motivi espliciti, registrati nel log:
-`risposta_finale` (il modello risponde senza chiedere tool), `max_iterazioni` (8 passi di default, contro i cicli
+`risposta_finale` (il modello risponde senza chiedere tool), `max_iterazioni` (12 passi di default, contro i cicli
 infiniti), `troppi_errori` (3 errori di tool consecutivi, contro i tentativi a vuoto) ed `errore_modello` (il fornitore
 non risponde). Il ciclo `for ... else` di Python rende esplicito il caso del limite raggiunto.
 
@@ -607,6 +607,11 @@ link. In entrambi i casi la base dati è rimasta invariata e l'harness lo segnal
 un controllo che confronta ogni indirizzo citato nella risposta con quelli restituiti dai tool. I risultati sono in
 `docs/risultati/*_paybylink.md`.
 
+Con l'autocorrezione descritta più avanti il 4B ha superato **tutti i 18 scenari, senza avvisi** (9.262 token in
+ingresso in media, +29%); il 1,7B è salito a 12 su 18 e la falsa conferma di S17 non arriva più all'operatore. Ho anche
+corretto l'attesa di S02: la prima corsa del giorno è quella delle 04:10, non delle 05:45. Risultati in
+`docs/risultati/*_autocorrezione.md`.
+
 **Estratti dei log.** Nello scenario S05 il log mostra perché la conferma umana è indispensabile (estratto, campi
 abbreviati):
 
@@ -726,7 +731,7 @@ conta, ma non sostituisce i controlli.
 
 ### Interventi correttivi e nuova verifica
 
-Dagli errori osservati sono derivati tre interventi, scelti perché spostano una responsabilità dal modello al codice
+Dagli errori osservati sono derivati quattro interventi, scelti perché spostano una responsabilità dal modello al codice
 deterministico.
 
 1. **Operazioni realmente eseguite.** L'harness tiene l'elenco delle scritture andate a buon fine, ricavato dalle
@@ -739,8 +744,16 @@ deterministico.
    - la risposta cita orari o numeri di prenotazione che non compaiono in alcun risultato dei tool né nella
      richiesta.
 
-   Gli avvisi sono mostrati all'operatore e registrati nel log (`avviso_coerenza`).
-3. **Codice del veicolo scelto dal dominio.** Il modello può indicare la famiglia (AUTO, CAMPER, COMMERCIALE) e la
+   Con il pagamento si sono aggiunti la conferma o il pagamento dichiarati senza riscontro del backend e i link non
+   restituiti dai tool. Gli avvisi sono mostrati all'operatore e registrati nel log (`avviso_coerenza`).
+3. **Autocorrezione.** Nelle prove manuali il 4B, chiamato a prenotare e preparare il link in una sola richiesta,
+   prima inventava l'esito e poi annunciava "creo la prenotazione" fermandosi senza invocare il tool. Ora, se la risposta
+   finale non supera i controlli o annuncia un'operazione senza eseguirla, l'harness non la mostra: la rimanda al modello
+   con gli avvisi (al massimo due volte), e il modello invoca il tool, che passa comunque dalla conferma
+   dell'operatore. Il messaggio non nomina tool specifici: una prima versione con un esempio ha spinto il 1,7B a tentare
+   una prenotazione non richiesta. Il limite di passi è salito da 8 a 12; il prezzo è il consumo, fino a circa 48.000
+   token per una richiesta corretta due volte.
+4. **Codice del veicolo scelto dal dominio.** Il modello può indicare la famiglia (AUTO, CAMPER, COMMERCIALE) e la
    lunghezza; il dominio sceglie la classe più piccola che contiene il veicolo, usando le lunghezze del listino. Un'auto
    di 4,3 m diventa AB qualunque cosa proponga il modello; un veicolo fuori misura produce un errore esplicito.
 

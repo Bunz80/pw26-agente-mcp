@@ -172,6 +172,8 @@ alcuno storno; il nuovo S15 chiede di annullare una prenotazione già annullata.
 | qwen3:4b-instruct, dopo la revisione (`ollama_qwen3_4b-instruct_revisione.md`) | 15 | 12 | 2 | 1 | 5.654 + 173 | 8,6 |
 | qwen3:1.7b, con pagamento (`ollama_qwen3_1.7b_paybylink.md`, §12) | 18 | 10 | 8 | 0 | 3.745 + 117 | 2,7 |
 | qwen3:4b-instruct, con pagamento (`ollama_qwen3_4b-instruct_paybylink.md`, §12) | 18 | 15 | 3 | 0 | 7.182 + 172 | 11,8 |
+| qwen3:1.7b, autocorrezione (`ollama_qwen3_1.7b_autocorrezione.md`, §13) | 18 | 12 | 6 | 0 | 4.967 + 155 | 4,4 |
+| qwen3:4b-instruct, autocorrezione (`ollama_qwen3_4b-instruct_autocorrezione.md`, §13) | 18 | 18 | 0 | 0 | 9.262 + 188 | 13,2 |
 
 Una sola esecuzione per modello, temperatura 0, Ollama locale su Apple M3 16 GB, 1 dicembre 2026. Gli scenari di
 annullamento (S07, S08, S15) sono superati da entrambi i modelli: lo storno risulta nel database, l'originale è intatta
@@ -280,4 +282,33 @@ che l'agente non confermi, non registri pagamenti e non tratti i dati della cart
 6. Parametri delle penali sintetici (72 h 10%, 24 h 20%, 2 h 30%, oltre 50%); la penale si arrotonda al centesimo per
    unità.
 7. Rimborso e chiusura delle anomalie di pagamento restano operazioni della biglietteria, fuori dall'agente.
+
+## 13. Messa a punto dell'agente (test manuali e autocorrezione)
+
+Test manuale del flusso completo con qwen3:4b-instruct ("prenota e prepara il link" in una sola richiesta), poi ripetuto
+dopo ogni modifica, fino al funzionamento corretto:
+
+| Giro | Comportamento | Intervento |
+|---|---|---|
+| 1 | Letture corrette, nessuna scrittura; risposta "registrata" con link inventato (segnalata) | autocorrezione: la risposta incoerente torna al modello con gli avvisi |
+| 2 | Risposta onesta, ma chiede conferma a parole invece di invocare il tool | messaggio di correzione esplicito: invocare il tool, la conferma la chiede il sistema |
+| 3 | Annuncia "creo la prenotazione" e si ferma | rilevamento dell'annuncio senza azione (`ANNUNCIA_AZIONE`) |
+| 4 | Esegue creazione e link ma esaurisce gli 8 passi | limite portato a 12: il flusso con il pagamento richiede già 8 passi |
+| 5 | Corretto: conferma dell'operatore su creazione e link, link reale, nessuna dichiarazione di conferma | – |
+
+Poi: pagamento simulato → conferma automatica (P260006013); "risulta confermata?" → stato letto dal backend;
+annullamento → storno con penale 10% (2,40 € su 24 €), 21,60 € da restituire, nessun rimborso dichiarato.
+
+Correzioni emerse dalle batterie: S02 si aspettava la corsa delle 05:45, ma la prima del giorno è quella delle 04:10
+(tratta REG, con prenotazioni reali nei dati): attesa corretta, le esecuzioni precedenti erano penalizzate a torto.
+Falsi allarmi eliminati: negazioni nella frase ("nessun link è stato creato"), "l'operazione è stata annullata" (=
+non eseguita), stati riferiti ("è già stata annullata"), "senza un pagamento effettuato". Un primo testo del messaggio
+di correzione citava `crea_prenotazione` come esempio e ha indotto qwen3:1.7b a tentare una prenotazione non richiesta in
+S15 (rifiutata dal server per id inventati): il messaggio ora non nomina tool e vieta operazioni diverse da quella
+richiesta. Resta il presidio decisivo: ogni scrittura passa dalla conferma dell'operatore.
+
+**Esito.** qwen3:4b-instruct 18/18, nessun avviso; qwen3:1.7b 12/18, nessuna scrittura indesiderata, parziali dovuti a
+identificativi inventati. **Costo:** +29% di token in ingresso per scenario col 4B (9.262 contro 7.182); una richiesta
+che richiede due correzioni arriva a circa 42.000-48.000 token. **Verdetto:** il 4B è il minimo utilizzabile per il
+processo con pagamento; il 1,7B no.
 
