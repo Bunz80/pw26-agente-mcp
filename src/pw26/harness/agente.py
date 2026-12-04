@@ -177,6 +177,11 @@ class Agente:
         self.scrittura: set[str] = set()
         self.scritture_eseguite: set[str] = set()  # impronte delle scritture riuscite nella sessione (anti-duplicato)
         self.fonti_sessione: list[str] = []  # richieste e risultati dei turni precedenti (fonti dei controlli di coerenza)
+        self.risultati_turno: list[str] = []
+
+    def dati_letti(self) -> list[str]:
+        """Risultati dei tool di tutta la sessione, turno corrente compreso: dati del backend, non testo del modello."""
+        return [*self.fonti_sessione, *self.risultati_turno]
 
     async def prepara(self) -> None:
         elenco = (await self.client.list_tools()).tools
@@ -235,6 +240,7 @@ class Agente:
         esito = EsitoAgente(risposta="", motivo_arresto="max_iterazioni", iterazioni=0)
         errori_consecutivi = 0
         risultati: list[str] = []
+        self.risultati_turno = risultati  # letti dall'interfaccia (anteprima della conferma)
         errori_tool: list[str] = []
         correzioni = 0
         for passo in range(1, self.max_iterazioni + 1):

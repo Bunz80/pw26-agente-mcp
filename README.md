@@ -134,6 +134,9 @@ JSONL per scenario in `logs/scenari/`.
 | qwen3:1.7b, dopo i test in conversazione | 18 | 10 | 8 | 0 |
 | qwen3:4b-instruct, dopo i test in conversazione | 18 | **18** | 0 | 0 |
 
+La richiesta di conferma in riga di comando mostra data, ora, tratta e importo letti dal backend, e segnala una corsa
+che nessuna ricerca della sessione ha restituito (probabile identificativo inventato dal modello).
+
 Le righe `*_revisione.md` sono successive allo storno contabile (S15), le `*_paybylink.md` al flusso di pagamento (S16–S18), le `*_autocorrezione.md` all'autocorrezione e alla correzione dell'attesa di S02; le
 precedenti restano come storico. Una sola esecuzione per modello: il confronto è indicativo (vedi
 [`docs/revisione-tecnica.md`](docs/revisione-tecnica.md)).

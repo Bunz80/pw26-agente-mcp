@@ -23,7 +23,7 @@ Occupandomi da diversi anni della gestione dei sistemi informatici aziendali, ho
 
 **Basi di dati.** Le conoscenze acquisite sono state fondamentali per la progettazione del database relazionale di 32 tabelle. Ho utilizzato il modello entità-relazione, le query SQL e le transazioni per garantire la corretta registrazione delle prenotazioni e l'integrità dei dati.
 
-**Ingegneria del software.** Ho applicato le metodologie studiate per organizzare le diverse fasi del progetto, dall'analisi dei requisiti allo sviluppo e alla verifica delle funzionalità. Ho utilizzato diagrammi UML e predisposto 94 test automatici e 18 scenari di verifica.
+**Ingegneria del software.** Ho applicato le metodologie studiate per organizzare le diverse fasi del progetto, dall'analisi dei requisiti allo sviluppo e alla verifica delle funzionalità. Ho utilizzato diagrammi UML e predisposto 97 test automatici e 18 scenari di verifica.
 
 **Algoritmi e strutture dati.** Ho applicato i concetti studiati nella realizzazione del ciclo di funzionamento dell'agente, prevedendo condizioni di arresto per evitare ripetizioni senza risultato. Un'altra applicazione riguarda la classificazione dei veicoli in base alle loro dimensioni, necessaria per individuare il biglietto corretto.
 
@@ -486,7 +486,8 @@ errori consecutivi. I risultati troppo lunghi sono troncati a 6.000 caratteri, p
 dei modelli piccoli.
 
 **Conferma dell'operatore (human-in-the-loop).** Prima di eseguire un tool di scrittura l'harness chiama una funzione
-di conferma che riceve nome e argomenti esatti della chiamata. In riga di comando la funzione mostra la richiesta e
+di conferma che riceve nome e argomenti esatti della chiamata. In riga di comando la funzione mostra la richiesta con
+data, ora, tratta e importo letti dal backend, e segnala una corsa mai restituita dalle ricerche, poi
 attende "s" o "n"; negli scenari di test è sostituita da una risposta predefinita. Se la conferma è negata il tool non
 viene eseguito e il modello riceve il messaggio "OPERAZIONE NON ESEGUITA: l'operatore ha negato la conferma. Non
 riprovare; chiedi come procedere". La decisione dell'operatore è registrata nel log con gli argomenti e con
@@ -758,7 +759,7 @@ deterministico.
    lunghezza; il dominio sceglie la classe più piccola che contiene il veicolo, usando le lunghezze del listino. Un'auto
    di 4,3 m diventa AB qualunque cosa proponga il modello; un veicolo fuori misura produce un errore esplicito.
 
-**Verifica.** Le tre modifiche hanno test automatici (38 in totale in quella fase, 64 dopo la revisione delle logiche di annullamento, 94 alla fine del lavoro). I controlli di coerenza sono stati applicati alle
+**Verifica.** Le tre modifiche hanno test automatici (38 in totale in quella fase, 64 dopo la revisione delle logiche di annullamento, 97 alla fine del lavoro). I controlli di coerenza sono stati applicati alle
 14 risposte reali della prima esecuzione, rilette dai log. Hanno segnalato esattamente i due errori noti, S07 (azione
 dichiarata ma non eseguita) e S12 (otto orari inventati), senza falsi allarmi negli altri 12 scenari, compreso S06,
 che cita date e orari di una prenotazione esistente.

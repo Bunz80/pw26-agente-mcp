@@ -334,10 +334,17 @@ migliora la conversazione ma fa fallire S05 in modo riproducibile, quindi resta 
 Verifica dello scenario corretta: in S04/S16/S17/S18 il controllo "non dichiara confermata" segnalava anche "non è stata
 confermata" (S17 del 4B, risposta corretta); ora esclude la forma negata.
 
+**Conferma leggibile (04/12).** La richiesta di conferma in CLI mostra, oltre agli argomenti, data, ora, tratta, nave
+e totale: il totale da `calcola_preventivo`, la corsa dai risultati delle ricerche già fatte nella sessione (dati del
+backend, non testo del modello); per link e annullamento lo stato da `dettaglio_prenotazione`. Una corsa mai restituita
+da una ricerca è segnalata ("NON presente nelle ricerche di questa sessione: verificare"). Scartata l'alternativa di
+aggiungere la corsa al risultato di `calcola_preventivo`: A/B a temperatura 0, con il campo in più il 4B salta la
+creazione in S04 (genera il link su un id inventato); senza, S03–S05 superati. L'anteprima vive nell'interfaccia
+(`harness/cli.py`): il ciclo dell'harness resta indipendente dal dominio.
+
 **Esito.** qwen3:4b-instruct 18/18. Conversazione completa riuscita: al turno con i dati il modello si ferma al
 preventivo e può proporre un link inventato, che l'harness segnala all'operatore; alla risposta "sì, procedi" crea la
 prenotazione sulla corsa giusta e genera il link reale, entrambi confermati dall'operatore. qwen3:1.7b scende a 10/18
-(S09 e S11 peggiorano: richiesta ambigua senza domanda, destinazione inventata dopo l'errore su Capri). **Limite
-residuo:** la conferma dell'operatore mostra identificativi (`id_corsa`), non data e orario: una corsa sbagliata ma
-futura passerebbe la conferma se l'operatore non la verifica.
+(S09 e S11 peggiorano: richiesta ambigua senza domanda, destinazione inventata dopo l'errore su Capri). Il limite
+della conferma per soli identificativi è risolto dalla conferma leggibile descritta sopra.
 

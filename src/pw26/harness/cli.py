@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+from collections.abc import Callable
 from datetime import date, datetime, time
 
 import anyio
@@ -23,10 +24,70 @@ from pw26.harness.registro import Registro
 from pw26.mcp_server.server import RADICE, crea_server
 
 
-def conferma_da_terminale(c: ChiamataTool) -> bool:
-    print("\n⚠  L'agente vuole eseguire un'operazione di SCRITTURA:")
-    print(f"   {c.nome}({json.dumps(c.argomenti, ensure_ascii=False)})")
-    return input("   Confermi? [s/N] ").strip().lower() in ("s", "si", "sì", "y")
+def _euro(v: float) -> str:
+    return f"{v:,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _corsa_letta(id_corsa: object, letti: list[str] | None) -> dict | None:
+    """La corsa come restituita da un tool di lettura in questa sessione (cerca_corse, dettaglio_prenotazione)."""
+    for testo in reversed(letti or []):
+        try:
+            dati = json.loads(testo)
+        except ValueError:
+            continue
+        pila = [dati]
+        while pila:
+            x = pila.pop()
+            if isinstance(x, dict):
+                if x.get("id_corsa") == id_corsa and "ora" in x and "arrivo" in x:
+                    return x
+                pila.extend(x.values())
+            elif isinstance(x, list):
+                pila.extend(x)
+    return None
+
+
+def _errore(r) -> str:
+    return r.content[0].text.split(": ", 1)[-1] if r.content[0].text.startswith("Error executing tool") else r.content[0].text
+
+
+async def anteprima(client: Client, c: ChiamataTool, letti: list[str] | None = None) -> list[str]:
+    """Dati leggibili dell'operazione da confermare, letti con i tool di sola lettura (mai dal testo del modello): l'operatore
+    verifica data, ora, tratta e importo invece degli identificativi. Se la lettura fallisce lo dice, e anche questo è un segnale."""
+    a = c.argomenti
+    try:
+        if c.nome == "crea_prenotazione":
+            p = await client.call_tool("calcola_preventivo", {k: a[k] for k in ("id_corsa", "righe", "tariffa") if k in a})
+            if p.is_error:
+                return [f"anteprima non disponibile: {_errore(p)}"]
+            d = p.structured_content
+            co = _corsa_letta(a.get("id_corsa"), letti)
+            corsa = (f"{co['data']} ore {co['ora']}, {co['partenza']} → {co['arrivo']} ({co['nave']}, {co['stato']})" if co
+                     else f"id {a.get('id_corsa')} NON presente nelle ricerche di questa sessione: verificare")
+            righe = ", ".join(f"{r['quantita']} × {r['descrizione']}" for r in d["righe"])
+            return [f"corsa:   {corsa}", f"biglietti: {righe}", f"totale:  {_euro(d['totale'])} IVA inclusa · cliente id {a.get('id_cliente')}"]
+        if c.nome in ("genera_link_pagamento", "annulla_prenotazione"):
+            rif = a.get("id_prenotazione", a.get("numero"))
+            p = await client.call_tool("dettaglio_prenotazione", {"numero": str(rif)})
+            if p.is_error:
+                return [f"anteprima non disponibile: {_errore(p)}"]
+            d = p.structured_content
+            corse = "; ".join(f"{co['data']} ore {co['ora']}, {co['partenza']} → {co['arrivo']}" for co in d["corse"])
+            return [f"prenotazione: {d['numero'] or 'id ' + str(d['id_prenotazione'])} di {d['cliente']} ({d['stato']})",
+                    f"corsa:   {corse}", f"totale:  {_euro(d['totale'])} IVA inclusa"]
+    except Exception as e:  # l'anteprima non deve mai bloccare la conferma
+        return [f"anteprima non disponibile: {e}"]
+    return []
+
+
+def conferma_da_terminale(client: Client, letti: Callable[[], list[str]]):
+    async def conferma(c: ChiamataTool) -> bool:
+        print("\n⚠  L'agente vuole eseguire un'operazione di SCRITTURA:")
+        print(f"   {c.nome}({json.dumps(c.argomenti, ensure_ascii=False)})")
+        for riga in await anteprima(client, c, letti()):
+            print(f"   {riga}")
+        return input("   Confermi? [s/N] ").strip().lower() in ("s", "si", "sì", "y")
+    return conferma
 
 
 async def sessione(args: argparse.Namespace) -> None:
@@ -35,7 +96,7 @@ async def sessione(args: argparse.Namespace) -> None:
     server = args.server or crea_server(adesso=datetime.combine(oggi, time(12, 0)))
     registro = Registro(RADICE / "logs")
     async with Client(server) as client:
-        agente = Agente(crea_fornitore(args.modello), client, conferma_da_terminale, registro,
+        agente = Agente(crea_fornitore(args.modello), client, conferma_da_terminale(client, lambda: agente.dati_letti()), registro,
                         max_iterazioni=args.max_iterazioni, oggi=oggi)
         await agente.prepara()
         print(f"Golfo Linee Marittime – assistente back-office ({agente.fornitore.nome}). Log: {registro.percorso.relative_to(RADICE)}")
