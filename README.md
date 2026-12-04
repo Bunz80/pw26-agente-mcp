@@ -159,7 +159,7 @@ Il generatore rispetta i vincoli della biglietteria di riferimento: biglietti ve
 | Documentazione dei tool (schemi, esempi reali) | [`docs/tool.md`](docs/tool.md) |
 | Diagrammi UML ed ER (Mermaid, SVG, PNG) | [`docs/diagrammi/`](docs/diagrammi/diagrammi.md) |
 | Screenshot della CLI con i log delle sessioni | [`docs/screenshot/`](docs/screenshot) |
-| Relazione (sorgente) | [`docs/relazione/PW26_relazione.md`](docs/relazione/PW26_relazione.md); `relazione.md` è la versione precedente alla revisione |
+| Relazione (sorgente) | [`docs/relazione/PW26_relazione.md`](docs/relazione/PW26_relazione.md) (Word e PDF nella stessa cartella) |
 | Revisione tecnica e funzionale | [`docs/revisione-tecnica.md`](docs/revisione-tecnica.md) |
 | Relazione impaginata nel template ufficiale | `docs/relazione/PW26_relazione.docx` |
 

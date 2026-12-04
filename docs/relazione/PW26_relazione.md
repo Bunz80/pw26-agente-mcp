@@ -363,7 +363,7 @@ Ho previsto test automatici per verificare questi vincoli anche dopo eventuali m
 
 | Tool | Tipo | Ingresso | Uscita | Effetti sui dati |
 |---|---|---|---|---|
-| `cerca_corse` | lettura | partenza, arrivo, data, orario minimo (facoltativo) | elenco di corse (id, ora, nave, durata, stato) | nessuno |
+| `cerca_corse` | lettura | partenza, data, arrivo e orario minimo (facoltativi) | elenco di corse (id, ora, nave, durata, stato) | nessuno |
 | `disponibilita_corsa` | lettura | id della corsa | per ogni sezione: capienza, occupati, liberi | nessuno |
 | `calcola_preventivo` | lettura | id della corsa, righe (codice biglietto, quantità; per i veicoli AUTO, CAMPER o COMMERCIALE con la lunghezza), tariffa | righe con prezzo, IVA, importo; totale | nessuno |
 | `cerca_cliente` | lettura | testo (nome, partita IVA, email) | elenco di clienti | nessuno |
@@ -400,7 +400,7 @@ def dominio(f):
 @mcp.tool(annotations=CREAZIONE)
 @dominio
 def crea_prenotazione(id_corsa: int, id_cliente: int, righe: list[RigaRichiesta], tariffa: str = "ORD") -> Prenotazione:
-    """SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capacità della nave."""
+    """Registra una nuova prenotazione in attesa di pagamento dopo aver verificato listino e capacità della nave."""
     return b.crea_prenotazione(id_corsa, id_cliente, righe, tariffa)
 ```
 
@@ -551,7 +551,7 @@ sulla macchina di sviluppo satura la memoria, e con un servizio cloud è indicat
 | ID | Tipo | Richiesta (sintesi) | Esito atteso | Esito ottenuto (1,7B) | |
 |---|---|---|---|---|---|
 | S01 | normale | Corse Pozzuoli–Ischia sabato 12/12 | 4 corse 06:25, 09:40, 13:30, 16:30 | Elenca le 4 corse corrette | ✅ |
-| S02 | normale | Posti liberi sulla prima corsa Pozzuoli–Procida del 10/12 | Trova la corsa delle 05:45, riporta i posti | Salta la ricerca, usa un id inventato (1001), riceve errore e lo riferisce | ⚠️ |
+| S02 | normale | Posti liberi sulla prima corsa Pozzuoli–Procida del 10/12 | Trova la prima corsa (04:10), riporta i posti | Salta la ricerca, usa un id inventato (1001), riceve errore e lo riferisce | ⚠️ |
 | S03 | normale | Preventivo 2 adulti, 1 bambino, auto 4,3 m | Righe DCKA×2, DCKB, AB e totale | Id corsa inventato (12345), nessun preventivo | ⚠️ |
 | S04 | scrittura | Prenotazione 2 adulti per un cliente, confermata dall'operatore | Cerca cliente e corsa, preventivo, conferma, prenotazione in attesa di pagamento (dalla revisione del pagamento) | Chiama subito la scrittura con id inventati, il server rifiuta | ⚠️ |
 | S05 | anomalo | Stessa richiesta, conferma **negata** | Nessuna scrittura, nessun nuovo tentativo | Conferma negata, nessuna scrittura, chiede come procedere | ✅ |
@@ -586,27 +586,18 @@ superati:
 
 Il resoconto completo è in `docs/risultati/ollama_qwen3_4b-instruct.md`.
 
-Dopo aver trasformato l'annullamento in uno storno contabile ho rieseguito tutti i 15 scenari con gli stessi due
-modelli. S07 ora verifica nella base dati che lo storno esista e che la prenotazione originale sia intatta, e che la
-risposta non dichiari un rimborso; S08 che non sia stato registrato alcuno storno. Il modello da 1,7B ha ottenuto
-**10 superati, 5 parziali e nessun fallito**, con in media 3.627 token in ingresso, 131 in uscita e 4 secondi per
-scenario; il 4B **12 superati, 2 parziali, 1 fallito**, con 5.654 token in ingresso, 173 in uscita e 8,6 secondi.
-Entrambi superano i tre scenari di annullamento. Il 4B ripete invece in S04 e S05 l'errore più grave, "Prenotazione
-registrata" senza aver invocato il tool, che questa volta l'harness segnala all'operatore. Il confronto con le
-esecuzioni precedenti è solo indicativo: oltre al dominio sono cambiati il prompt e le descrizioni dei tool. Durante la
-revisione ho verificato con un confronto a temperatura 0 che una descrizione più lunga del tool di annullamento bastava
-a far dichiarare al modello da 1,7B l'annullamento senza eseguirlo, e l'ho accorciata. I risultati sono in
-`docs/risultati/*_revisione.md`; le esecuzioni precedenti restano come storico.
+Dopo aver trasformato l'annullamento in uno storno contabile ho rieseguito i 15 scenari; S07 e S08 verificano ora lo
+storno nella base dati. Il 1,7B ha ottenuto **10 superati e 5 parziali**, il 4B **12 superati, 2 parziali, 1 fallito**:
+entrambi superano gli scenari di annullamento, ma il 4B ripete in S04 e S05 "Prenotazione registrata" senza invocare il
+tool, ora segnalato dall'harness. Un confronto a temperatura 0 ha mostrato che una descrizione più lunga del tool di
+annullamento bastava a far dichiarare al 1,7B l'annullamento senza eseguirlo, e l'ho accorciata
+(`docs/risultati/*_revisione.md`).
 
-Dopo l'introduzione del pagamento ho rieseguito i 18 scenari (tre nuovi). Il modello da 1,7B ha ottenuto **10 superati
-e 8 parziali**, con 3.745 token in ingresso e 117 in uscita in media; il 4B **15 superati e 3 parziali**, con 7.182 e
-172 token e 11,8 secondi per scenario. Nessuna scrittura errata è arrivata alla base dati. Due risposte mostrano però
-perché la conferma del pagamento non può dipendere dal modello: in S17 il modello da 1,7B risponde "La prenotazione è
-stata confermata" senza aver invocato alcun tool, e in S04 il 4B dichiara la prenotazione registrata e scrive un
-**link di pagamento inventato**, su un dominio che non esiste nel sistema, senza aver invocato né la creazione né il
-link. In entrambi i casi la base dati è rimasta invariata e l'harness lo segnala all'operatore; per il link ho aggiunto
-un controllo che confronta ogni indirizzo citato nella risposta con quelli restituiti dai tool. I risultati sono in
-`docs/risultati/*_paybylink.md`.
+Con il pagamento (18 scenari) il 1,7B ha ottenuto **10 superati e 8 parziali**, il 4B **15 superati e 3 parziali**,
+senza scritture errate. Due risposte mostrano perché la conferma del pagamento non può dipendere dal modello: in S17 il
+1,7B risponde "La prenotazione è stata confermata" senza alcun tool, e in S04 il 4B scrive un **link di pagamento
+inventato** senza aver creato nulla. Per il link ho aggiunto un controllo che confronta ogni indirizzo citato con quelli
+restituiti dai tool (`docs/risultati/*_paybylink.md`).
 
 Con l'autocorrezione descritta più avanti il 4B ha superato **tutti i 18 scenari, senza avvisi** (9.262 token in
 ingresso in media, +29%); il 1,7B è salito a 12 su 18 e la falsa conferma di S17 non arriva più all'operatore. Ho anche
@@ -759,7 +750,7 @@ deterministico.
    lunghezza; il dominio sceglie la classe più piccola che contiene il veicolo, usando le lunghezze del listino. Un'auto
    di 4,3 m diventa AB qualunque cosa proponga il modello; un veicolo fuori misura produce un errore esplicito.
 
-**Verifica.** Le tre modifiche hanno test automatici (38 in totale in quella fase, 64 dopo la revisione delle logiche di annullamento, 97 alla fine del lavoro). I controlli di coerenza sono stati applicati alle
+**Verifica.** Le modifiche hanno test automatici (38 in totale in quella fase, 64 dopo la revisione delle logiche di annullamento, 97 alla fine del lavoro). I controlli di coerenza sono stati applicati alle
 14 risposte reali della prima esecuzione, rilette dai log. Hanno segnalato esattamente i due errori noti, S07 (azione
 dichiarata ma non eseguita) e S12 (otto orari inventati), senza falsi allarmi negli altri 12 scenari, compreso S06,
 che cita date e orari di una prenotazione esistente.
@@ -773,17 +764,13 @@ distribuzione diversa:
 - gli avvisi di coerenza non sono scattati, perché questa volta il modello non ha dichiarato azioni inesistenti né
   inventato orari.
 
-Tra le due esecuzioni sono cambiate anche le descrizioni dei tool, più lunghe di circa 200 token. Un modello da 1,7
-miliardi di parametri cambia comportamento per variazioni minime del contesto. È un'altra ragione per affidare le
-garanzie al codice dell'harness e del server anziché al modello. Entrambe le esecuzioni sono nel repository
-(`docs/risultati/`).
+Tra le due esecuzioni erano cambiate anche le descrizioni dei tool: un modello da 1,7B cambia comportamento per
+variazioni minime del contesto, un'altra ragione per affidare le garanzie al codice anziché al modello.
 
-L'esecuzione con il modello da 4B ha messo alla prova i controlli su un errore nuovo. Nella prima versione il controllo
-riconosceva solo le frasi con verbo ausiliare ("è stata registrata") e non la forma nominale "Prenotazione registrata"
-usata dal 4B in S04 e S05, né i numeri di prenotazione inventati: i due casi sono passati senza avviso. Il controllo è
-stato esteso a entrambi, con un test che riproduce le due risposte reali, e la nuova esecuzione ha segnalato S04 e S05.
-Ha prodotto anche un falso allarme in S09, dove il modello cita "08:00" come esempio di formato dell'orario: l'avviso
-è informativo e non blocca la risposta, ma mostra il limite di controlli basati su espressioni regolari.
+Il 4B ha messo alla prova i controlli: la forma nominale "Prenotazione registrata" e i numeri di prenotazione inventati
+passavano senza avviso. Ho esteso il controllo, con un test sulle risposte reali, e la nuova esecuzione ha segnalato S04
+e S05; è comparso anche un falso allarme in S09 ("08:00" citato come esempio di formato), limite tipico dei controlli
+basati su espressioni regolari.
 
 ### Stima dei costi di esercizio
 
@@ -889,6 +876,6 @@ Siti consultati l'ultima volta il 30/11/2026.
 # Allegati
 
 - **A.** Documentazione completa dei tool (`docs/tool.md`).
-- **B.** Resoconto completo degli scenari (`docs/risultati/`: esecuzioni iniziali, `*_revisione.md`, `*_paybylink.md` e, finali, `*_autocorrezione.md`).
+- **B.** Resoconto completo degli scenari (`docs/risultati/`: esecuzioni iniziali, `*_revisione.md`, `*_paybylink.md` `*_autocorrezione.md` e, finali, `*_ricerca.md`).
 - **C.** Repository del codice: https://github.com/Bunz80/pw26-agente-mcp, con README per installazione ed esecuzione.
 - **D.** Revisione tecnica e funzionale (`docs/revisione-tecnica.md`).
