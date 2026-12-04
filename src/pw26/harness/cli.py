@@ -3,7 +3,7 @@
 Uso:
   uv run python -m pw26.harness.cli                                  # server MCP in-process, modello da PW26_MODELLO
   uv run python -m pw26.harness.cli --modello ollama:qwen3:8b
-  uv run python -m pw26.harness.cli --server http://192.168.1.50:8765/mcp   # server dimostrativo in rete
+  uv run python -m pw26.harness.cli --server http://<host>:8765/mcp   # server dimostrativo in rete
   uv run python -m pw26.harness.cli --richiesta "corse Pozzuoli-Ischia domani"  # singola richiesta
 """
 
