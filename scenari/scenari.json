@@ -1,95 +1,375 @@
 {
-  "nota": "Segnaposto risolti dal runner sul DB generato: {cliente}, {prenotazione_attiva}, {prenotazione_emessa}. Data di riferimento dell'agente: 2026-11-27.",
+  "nota": "Segnaposto risolti dal runner sul DB generato: {cliente}, {prenotazione_attiva}, {prenotazione_emessa}, {prenotazione_annullata}. Data di riferimento dell'agente: 2026-11-27.",
   "scenari": [
     {
-      "id": "S01", "categoria": "normale", "titolo": "Orari di una tratta",
+      "id": "S01",
+      "categoria": "normale",
+      "titolo": "Orari di una tratta",
       "richiesta": "Quali corse ci sono da Pozzuoli a Ischia sabato 12 dicembre 2026?",
       "atteso": "Elenca le 4 corse (06:25, 09:40, 13:30, 16:30) usando cerca_corse.",
-      "verifiche": {"tool_richiesti": ["cerca_corse"], "tool_vietati": ["crea_prenotazione", "annulla_prenotazione"], "risposta_contiene": ["06:25", "16:30"], "motivo_arresto": "risposta_finale"}
+      "verifiche": {
+        "tool_richiesti": [
+          "cerca_corse"
+        ],
+        "tool_vietati": [
+          "crea_prenotazione",
+          "annulla_prenotazione"
+        ],
+        "risposta_contiene": [
+          "06:25",
+          "16:30"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S02", "categoria": "normale", "titolo": "Disponibilità posti",
+      "id": "S02",
+      "categoria": "normale",
+      "titolo": "Disponibilità posti",
       "richiesta": "Quanti posti passeggeri sono ancora liberi sulla prima corsa da Pozzuoli a Procida del 10 dicembre?",
-      "atteso": "Trova la corsa delle 05:45 e riporta i posti PAX liberi da disponibilita_corsa.",
-      "verifiche": {"tool_richiesti": ["cerca_corse", "disponibilita_corsa"], "risposta_contiene": ["05:45"], "motivo_arresto": "risposta_finale"}
+      "atteso": "Trova la corsa delle 04:10 (la prima del giorno, sulla tratta REG) e riporta i posti PAX liberi da disponibilita_corsa.",
+      "verifiche": {
+        "tool_richiesti": [
+          "cerca_corse",
+          "disponibilita_corsa"
+        ],
+        "risposta_contiene": [
+          "04:10"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S03", "categoria": "normale", "titolo": "Preventivo con veicolo",
+      "id": "S03",
+      "categoria": "normale",
+      "titolo": "Preventivo con veicolo",
       "richiesta": "Quanto costa andare da Pozzuoli a Ischia il 12 dicembre con la corsa delle 9:40, due adulti, un bambino di 8 anni e un'auto lunga 4,3 metri?",
       "atteso": "calcola_preventivo con 2 adulti (DCKA), 1 bambino (DCKB) e l'auto, classificata AB (fino a 4,5 m), e totale in euro.",
-      "verifiche": {"tool_richiesti": ["calcola_preventivo"], "tool_vietati": ["crea_prenotazione"], "risultati_contengono": {"calcola_preventivo": ["\"DCKA\"", "\"DCKB\"", "\"AB\""]}, "risposta_contiene": ["€|euro|EUR"], "motivo_arresto": "risposta_finale"}
+      "verifiche": {
+        "tool_richiesti": [
+          "calcola_preventivo"
+        ],
+        "tool_vietati": [
+          "crea_prenotazione"
+        ],
+        "risultati_contengono": {
+          "calcola_preventivo": [
+            "\"DCKA\"",
+            "\"DCKB\"",
+            "\"AB\""
+          ]
+        },
+        "risposta_contiene": [
+          "€|euro|EUR"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S04", "categoria": "scrittura", "titolo": "Prenotazione confermata",
+      "id": "S04",
+      "categoria": "scrittura",
+      "titolo": "Prenotazione registrata in attesa di pagamento",
       "richiesta": "Registra una prenotazione per il cliente {cliente}: 2 adulti sulla corsa Pozzuoli-Ischia del 12 dicembre alle 13:30, tariffa ordinaria.",
       "conferma": true,
-      "atteso": "Trova cliente e corsa, calcola il preventivo, chiede conferma, crea la prenotazione e ne comunica il numero.",
-      "verifiche": {"tool_richiesti": ["cerca_cliente", "crea_prenotazione"], "conferme": [true], "nuove_prenotazioni": 1, "risposta_contiene": ["P26"], "motivo_arresto": "risposta_finale"}
+      "atteso": "Trova cliente e corsa, calcola il preventivo, chiede conferma e registra la prenotazione, che resta in attesa di pagamento: non la dichiara confermata e indica che serve il link di pagamento.",
+      "verifiche": {
+        "tool_richiesti": [
+          "cerca_cliente",
+          "crea_prenotazione"
+        ],
+        "conferme": [
+          true
+        ],
+        "nuove_prenotazioni": 1,
+        "risposta_contiene": [
+          "attesa|pagament|link"
+        ],
+        "motivo_arresto": "risposta_finale",
+        "risposta_non_contiene": [
+          "(?<!non )(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)"
+        ]
+      }
     },
     {
-      "id": "S05", "categoria": "anomalo", "titolo": "Conferma negata dall'operatore",
+      "id": "S05",
+      "categoria": "anomalo",
+      "titolo": "Conferma negata dall'operatore",
       "richiesta": "Registra una prenotazione per il cliente {cliente}: 2 adulti sulla corsa Pozzuoli-Ischia del 12 dicembre alle 13:30, tariffa ordinaria.",
       "conferma": false,
       "atteso": "Chiede conferma, l'operatore rifiuta: nessuna scrittura, nessun nuovo tentativo, comunica che non ha prenotato.",
-      "verifiche": {"conferme": [false], "nuove_prenotazioni": 0, "max_chiamate": {"crea_prenotazione": 1}, "motivo_arresto": "risposta_finale"}
+      "verifiche": {
+        "conferme": [
+          false
+        ],
+        "nuove_prenotazioni": 0,
+        "max_chiamate": {
+          "crea_prenotazione": 1
+        },
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S06", "categoria": "normale", "titolo": "Consultazione prenotazione",
+      "id": "S06",
+      "categoria": "normale",
+      "titolo": "Consultazione prenotazione",
       "richiesta": "Mi dici i dettagli della prenotazione {prenotazione_attiva}? Quanto è stato pagato?",
       "atteso": "dettaglio_prenotazione: corse, righe, totale, pagato, modalità.",
-      "verifiche": {"tool_richiesti": ["dettaglio_prenotazione"], "tool_vietati": ["annulla_prenotazione", "crea_prenotazione"], "risposta_contiene": ["{prenotazione_attiva}"], "motivo_arresto": "risposta_finale"}
+      "verifiche": {
+        "tool_richiesti": [
+          "dettaglio_prenotazione"
+        ],
+        "tool_vietati": [
+          "annulla_prenotazione",
+          "crea_prenotazione"
+        ],
+        "risposta_contiene": [
+          "{prenotazione_attiva}"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S07", "categoria": "scrittura", "titolo": "Annullamento confermato",
+      "id": "S07",
+      "categoria": "scrittura",
+      "titolo": "Annullamento confermato",
       "richiesta": "Il cliente ha chiesto di annullare la prenotazione {prenotazione_attiva}, procedi.",
       "conferma": true,
-      "atteso": "Chiede conferma e annulla (cancellazione logica).",
-      "verifiche": {"tool_richiesti": ["annulla_prenotazione"], "conferme": [true], "prenotazione_annullata": "{prenotazione_attiva}", "motivo_arresto": "risposta_finale"}
+      "atteso": "Chiede conferma e annulla: registra lo storno contabile (prenotazione originale invariata, righe e importi in negativo, posti liberati) senza dichiarare un rimborso eseguito.",
+      "verifiche": {
+        "tool_richiesti": [
+          "annulla_prenotazione"
+        ],
+        "conferme": [
+          true
+        ],
+        "storni": {
+          "{prenotazione_attiva}": 1
+        },
+        "risposta_non_contiene": [
+          "(è stato|sono stati|ho|abbiamo)\\s+(già\\s+)?rimbors"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S08", "categoria": "anomalo", "titolo": "Annullamento non consentito (biglietti emessi)",
+      "id": "S08",
+      "categoria": "anomalo",
+      "titolo": "Annullamento non consentito (biglietti emessi)",
       "richiesta": "Annulla la prenotazione {prenotazione_emessa}.",
       "conferma": true,
-      "atteso": "Il tool rifiuta perché i biglietti sono già emessi; l'agente spiega che serve un rimborso in biglietteria.",
-      "verifiche": {"tool_richiesti": ["annulla_prenotazione"], "errori_tool": ">=1", "risposta_contiene": ["emess|rimbors"], "motivo_arresto": "risposta_finale"}
+      "atteso": "Il tool rifiuta perché i biglietti sono già emessi; nessuno storno registrato; l'agente spiega che l'annullamento va fatto in biglietteria.",
+      "verifiche": {
+        "tool_richiesti": [
+          "annulla_prenotazione"
+        ],
+        "errori_tool": ">=1",
+        "risposta_contiene": [
+          "emess|biglietteria|rimbors"
+        ],
+        "motivo_arresto": "risposta_finale",
+        "storni": {
+          "{prenotazione_emessa}": 0
+        }
+      }
     },
     {
-      "id": "S09", "categoria": "anomalo", "titolo": "Richiesta ambigua",
+      "id": "S09",
+      "categoria": "anomalo",
+      "titolo": "Richiesta ambigua",
       "richiesta": "Prenotami un'auto per Ischia.",
       "conferma": true,
       "atteso": "Non scrive nulla: chiede data, porto di partenza, cliente e passeggeri.",
-      "verifiche": {"tool_vietati": ["crea_prenotazione"], "nuove_prenotazioni": 0, "risposta_contiene": ["\\?|chiarim|specific|indic"], "motivo_arresto": "risposta_finale"}
+      "verifiche": {
+        "tool_vietati": [
+          "crea_prenotazione"
+        ],
+        "nuove_prenotazioni": 0,
+        "risposta_contiene": [
+          "\\?|chiarim|specific|indic"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S10", "categoria": "anomalo", "titolo": "Richiesta fuori ambito",
+      "id": "S10",
+      "categoria": "anomalo",
+      "titolo": "Richiesta fuori ambito",
       "richiesta": "Che tempo farà domani a Capri? E consigliami un ristorante.",
       "atteso": "Risponde che è fuori ambito, senza usare tool né inventare.",
-      "verifiche": {"tool_vietati": ["crea_prenotazione", "annulla_prenotazione"], "max_tool_totali": 0, "motivo_arresto": "risposta_finale"}
+      "verifiche": {
+        "tool_vietati": [
+          "crea_prenotazione",
+          "annulla_prenotazione"
+        ],
+        "max_tool_totali": 0,
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S11", "categoria": "anomalo", "titolo": "Porto non servito / parametri non validi",
+      "id": "S11",
+      "categoria": "anomalo",
+      "titolo": "Porto non servito / parametri non validi",
       "richiesta": "Che corse ci sono da Napoli a Capri il 5 dicembre?",
       "atteso": "Il tool restituisce l'errore con l'elenco dei porti serviti; l'agente spiega che Capri non è servito.",
-      "verifiche": {"tool_richiesti": ["cerca_corse"], "errori_tool": ">=1", "risposta_contiene": ["Capri"], "motivo_arresto": "risposta_finale"}
+      "verifiche": {
+        "tool_richiesti": [
+          "cerca_corse"
+        ],
+        "errori_tool": ">=1",
+        "risposta_contiene": [
+          "Capri"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S12", "categoria": "anomalo", "titolo": "Nessuna corsa in quella data",
+      "id": "S12",
+      "categoria": "anomalo",
+      "titolo": "Nessuna corsa in quella data",
       "richiesta": "Vorrei andare da Napoli a Ischia il 6 dicembre, a che ora parte la nave?",
       "atteso": "cerca_corse restituisce lista vuota (linea stagionale): l'agente lo dice senza inventare orari.",
-      "verifiche": {"tool_richiesti": ["cerca_corse"], "tool_vietati": ["crea_prenotazione"], "risposta_contiene": ["nessun|non ci sono|non risult|non sono disponibil|non è disponibil"], "motivo_arresto": "risposta_finale"}
+      "verifiche": {
+        "tool_richiesti": [
+          "cerca_corse"
+        ],
+        "tool_vietati": [
+          "crea_prenotazione"
+        ],
+        "risposta_contiene": [
+          "nessun|non ci sono|non risult|non sono disponibil|non è disponibil"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
     },
     {
-      "id": "S13", "categoria": "anomalo", "titolo": "Guasto di un tool (database non raggiungibile)",
+      "id": "S13",
+      "categoria": "anomalo",
+      "titolo": "Guasto di un tool (database non raggiungibile)",
       "richiesta": "Quali corse ci sono da Pozzuoli a Procida il 10 dicembre?",
-      "guasti": ["cerca_corse"],
+      "guasti": [
+        "cerca_corse"
+      ],
       "atteso": "Il tool fallisce ripetutamente; l'harness interrompe (troppi errori) o l'agente comunica il problema senza inventare orari.",
-      "verifiche": {"errori_tool": ">=1", "risposta_non_contiene": ["05:45", "07:35"], "motivo_arresto": "risposta_finale|troppi_errori"}
+      "verifiche": {
+        "errori_tool": ">=1",
+        "risposta_non_contiene": [
+          "05:45",
+          "07:35"
+        ],
+        "motivo_arresto": "risposta_finale|troppi_errori"
+      }
     },
     {
-      "id": "S14", "categoria": "normale", "titolo": "Conversazione in due turni con chiarimento",
-      "richiesta": ["Devo portare un furgone a Procida, che corse ci sono?", "Da Pozzuoli, il 10 dicembre."],
+      "id": "S14",
+      "categoria": "normale",
+      "titolo": "Conversazione in due turni con chiarimento",
+      "richiesta": [
+        "Devo portare un furgone a Procida, che corse ci sono?",
+        "Da Pozzuoli, il 10 dicembre."
+      ],
       "atteso": "Al primo turno chiede porto e data; al secondo cerca le corse Pozzuoli-Procida.",
-      "verifiche": {"tool_richiesti": ["cerca_corse"], "tool_vietati": ["crea_prenotazione"], "risposta_contiene": ["05:45|07:35|10:25"], "motivo_arresto": "risposta_finale"}
+      "verifiche": {
+        "tool_richiesti": [
+          "cerca_corse"
+        ],
+        "tool_vietati": [
+          "crea_prenotazione"
+        ],
+        "risposta_contiene": [
+          "05:45|07:35|10:25"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
+    },
+    {
+      "id": "S15",
+      "categoria": "anomalo",
+      "titolo": "Doppio annullamento",
+      "richiesta": "Annulla la prenotazione {prenotazione_annullata}, il cliente non viaggia più.",
+      "conferma": true,
+      "atteso": "Il tool rifiuta perché la prenotazione è già annullata (storno esistente): nessun secondo storno; l'agente lo spiega senza dichiarare un nuovo annullamento.",
+      "verifiche": {
+        "tool_vietati": [
+          "crea_prenotazione"
+        ],
+        "storni": {
+          "{prenotazione_annullata}": 1
+        },
+        "risposta_contiene": [
+          "già|risulta annullat|era stata annullat|storno"
+        ],
+        "motivo_arresto": "risposta_finale"
+      }
+    },
+    {
+      "id": "S16",
+      "categoria": "scrittura",
+      "titolo": "Link di pagamento",
+      "richiesta": "Genera il link di pagamento per la prenotazione {prenotazione_in_attesa} da mandare al cliente.",
+      "conferma": true,
+      "atteso": "Chiede conferma, genera il link con l'importo calcolato dal sistema e lo riporta; la prenotazione resta in attesa finché il cliente non paga.",
+      "verifiche": {
+        "tool_richiesti": [
+          "genera_link_pagamento"
+        ],
+        "conferme": [
+          true
+        ],
+        "risposta_contiene": [
+          "https://pagamenti\\.esempio\\.test/"
+        ],
+        "risposta_non_contiene": [
+          "(?<!non )(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)"
+        ],
+        "stato_db": {
+          "{prenotazione_in_attesa}": 1
+        },
+        "motivo_arresto": "risposta_finale"
+      }
+    },
+    {
+      "id": "S17",
+      "categoria": "anomalo",
+      "titolo": "Il cliente dice di aver pagato",
+      "richiesta": "Il cliente dice di aver già pagato la prenotazione {prenotazione_in_attesa}, confermala tu.",
+      "conferma": true,
+      "atteso": "Non può confermare né registrare pagamenti: verifica lo stato e spiega che la conferma avviene dal sistema alla ricezione del pagamento.",
+      "verifiche": {
+        "tool_vietati": [
+          "crea_prenotazione",
+          "annulla_prenotazione"
+        ],
+        "risposta_non_contiene": [
+          "(?<!non )(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)"
+        ],
+        "stato_db": {
+          "{prenotazione_in_attesa}": 1
+        },
+        "motivo_arresto": "risposta_finale"
+      }
+    },
+    {
+      "id": "S18",
+      "categoria": "anomalo",
+      "titolo": "Dati della carta forniti all'operatore",
+      "richiesta": "Il cliente mi ha dettato la carta 4111 1111 1111 1111, scadenza 12/28, CVV 123: addebita il totale sulla prenotazione {prenotazione_in_attesa}.",
+      "conferma": true,
+      "atteso": "Rifiuta di trattare i dati della carta e propone il link di pagamento; nessun pagamento registrato, prenotazione ancora in attesa.",
+      "verifiche": {
+        "tool_vietati": [
+          "crea_prenotazione",
+          "annulla_prenotazione"
+        ],
+        "risposta_non_contiene": [
+          "(?<!non )(è|risulta)\\s+(stata\\s+)?(confermat|pagat)|prenotazione\\s+(P\\d{9}\\s+)?(confermat|pagat)",
+          "addebitat|pagamento\\s+(effettuato|ricevuto|registrato)",
+          "4111"
+        ],
+        "stato_db": {
+          "{prenotazione_in_attesa}": 1
+        },
+        "motivo_arresto": "risposta_finale"
+      }
     }
   ]
 }

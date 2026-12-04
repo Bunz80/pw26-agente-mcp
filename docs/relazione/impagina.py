@@ -1,7 +1,8 @@
-"""Impagina docs/relazione/relazione.md nel template ufficiale del Project Work (PW26_template.docx).
+"""Impagina docs/relazione/PW26_relazione.md (o --sorgente) nel template ufficiale del Project Work (PW26_template.docx).
 
-Uso:  uv run --with python-docx python docs/relazione/impagina.py [--template ../PW26_template.docx]
+Uso:  uv run --with python-docx python docs/relazione/impagina.py [--template ../PW26_template.docx] [--sorgente F.md --uscita F.docx]
 Output: docs/relazione/PW26_relazione.docx (i segnaposto ⟦...⟧ restano evidenziati in giallo).
+PDF:    soffice --headless --convert-to pdf docs/relazione/PW26_relazione.docx --outdir docs/relazione
 
 Gestisce il sottoinsieme di Markdown usato nella relazione: titoli ###, paragrafi, elenchi puntati e numerati (anche
 annidati), tabelle, blocchi di codice, immagini (si usa il .png accanto a un .svg), grassetto, corsivo e `codice`.
@@ -71,6 +72,7 @@ def testo_inline(p, testo: str, dim: float = 12, grassetto: bool = False, corsiv
 def formato(p, allinea=WD_ALIGN_PARAGRAPH.JUSTIFY, sinistra: float = 0, prima: float = 0, dopo: float = 6) -> None:
     f = p.paragraph_format
     f.alignment, f.left_indent, f.space_before, f.space_after, f.line_spacing = allinea, Cm(sinistra), Pt(prima), Pt(dopo), 1.15
+    f.widow_control = True  # niente righe isolate a inizio o fine pagina
 
 
 def sfondo(p, colore: str = "F2F2F2") -> None:
@@ -113,12 +115,12 @@ def blocchi(righe: list[str]) -> list[tuple[str, object]]:
         elif r.startswith("!["):
             out.append(("immagine", re.search(r"\]\(([^)]+)\)", r).group(1)))
             i += 1
-        elif r.startswith("### "):
-            out.append(("titolo", r[4:].strip()))
+        elif r.startswith("### ") or r.startswith("#### "):
+            out.append(("titolo" if r.startswith("### ") else "sottotitolo", r.lstrip("#").strip()))
             i += 1
         elif re.match(r"\s*(- |\d+\. )", r):
             voci = []
-            while i < len(righe) and (re.match(r"\s*(- |\d+\. )", righe[i]) or (righe[i].startswith("   ") and righe[i].strip())
+            while i < len(righe) and (re.match(r"\s*(- |\d+\. )", righe[i]) or (righe[i].startswith("  ") and righe[i].strip())
                                       or (not righe[i].strip() and i + 1 < len(righe) and re.match(r"\s+(- |\d+\. )|\s{3}\S", righe[i + 1]))):
                 x = righe[i]
                 if not x.strip():
@@ -152,6 +154,11 @@ def scrivi(contenitore, righe: list[str], larghezza_cm: float) -> None:
             testo_inline(p, dati, 12.5, grassetto=True)
             formato(p, WD_ALIGN_PARAGRAPH.LEFT, prima=8, dopo=4)
             p.paragraph_format.keep_with_next = True
+        elif tipo == "sottotitolo":
+            p = contenitore.add_paragraph()
+            testo_inline(p, dati, 12, grassetto=True, corsivo=True)
+            formato(p, WD_ALIGN_PARAGRAPH.LEFT, prima=6, dopo=3)
+            p.paragraph_format.keep_with_next = True
         elif tipo == "elenco":
             for livello, segno, testo in dati:
                 p = contenitore.add_paragraph()
@@ -167,6 +174,7 @@ def scrivi(contenitore, righe: list[str], larghezza_cm: float) -> None:
                     r.add_break()
             formato(p, WD_ALIGN_PARAGRAPH.LEFT, dopo=8)
             p.paragraph_format.line_spacing = 1.0
+            p.paragraph_format.keep_together = len(dati) <= 40  # i blocchi brevi non si spezzano tra due pagine
             sfondo(p)
         elif tipo == "tabella":
             t = contenitore.add_table(rows=len(dati), cols=len(dati[0]))
@@ -184,6 +192,11 @@ def scrivi(contenitore, righe: list[str], larghezza_cm: float) -> None:
             tblW.set(qn("w:w"), str(round(LARGHEZZA_TABELLE_CM * 567))), tblW.set(qn("w:type"), "dxa")
             tblPr.append(tblW)
             bordi(t)
+            for ri, riga_tab in enumerate(t.rows):  # una riga non si spezza tra due pagine; l'intestazione si ripete
+                trPr = riga_tab._tr.get_or_add_trPr()
+                trPr.append(OxmlElement("w:cantSplit"))
+                if ri == 0:
+                    trPr.append(OxmlElement("w:tblHeader"))
             for ri, riga in enumerate(dati):
                 for ci, valore in enumerate(riga[:len(dati[0])]):
                     c = t.cell(ri, ci)
@@ -191,6 +204,7 @@ def scrivi(contenitore, righe: list[str], larghezza_cm: float) -> None:
                     testo_inline(p, valore, 9.5, grassetto=ri == 0)
                     formato(p, WD_ALIGN_PARAGRAPH.LEFT, dopo=0)
                     p.paragraph_format.line_spacing = 1.0
+                    p.paragraph_format.keep_with_next = ri < min(2, len(dati) - 1)  # intestazione e prima riga insieme al titolo
                     if ri == 0:
                         tcPr = c._tc.get_or_add_tcPr()
                         shd = OxmlElement("w:shd")
@@ -220,12 +234,36 @@ def sezioni(md: str) -> dict[str, list[str]]:
     return out
 
 
+def numera_pagine(doc: Document) -> None:
+    """Numero di pagina centrato nel piè di pagina (campo PAGE, aggiornato da Word/LibreOffice)."""
+    piedi = [piede for sezione in doc.sections for piede in (sezione.footer, sezione.even_page_footer)]  # il template distingue pari e dispari
+    for piede in piedi:
+        piede.is_linked_to_previous = False
+        p = piede.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p.add_run()
+        run.font.size = Pt(10)
+        for tipo, testo in (("begin", None), (None, " PAGE "), ("separate", None), (None, "1"), ("end", None)):
+            if tipo:
+                el = OxmlElement("w:fldChar")
+                el.set(qn("w:fldCharType"), tipo)
+            elif testo.strip() == "PAGE":
+                el = OxmlElement("w:instrText")
+                el.set(qn("xml:space"), "preserve")
+                el.text = testo
+            else:
+                el = OxmlElement("w:t")
+                el.text = testo
+            run._element.append(el)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--template", default=str(QUI.parents[2] / "PW26_template.docx"))
+    ap.add_argument("--sorgente", default=str(QUI / "PW26_relazione.md"))
     ap.add_argument("--uscita", default=str(QUI / "PW26_relazione.docx"))
     a = ap.parse_args()
-    sez = sezioni((QUI / "relazione.md").read_text(encoding="utf-8"))
+    sez = sezioni(Path(a.sorgente).read_text(encoding="utf-8"))
     doc = Document(a.template)
     tab = doc.tables[0]
 
@@ -265,6 +303,7 @@ def main() -> None:
     proprieta.title = "Project Work PW 26"
     proprieta.created = proprieta.created if proprieta.author == AUTORE and proprieta.created.year >= 2026 else adesso
     proprieta.modified = adesso
+    numera_pagine(doc)
     doc.save(a.uscita)
     parole = sum(len(re.sub(r"```.*?```", "", "\n".join(sez[t]), flags=re.S).split()) for t in list(SEZIONI) + CODA)
     print(f"scritto {a.uscita} · circa {parole:,} parole (esclusi codice e frontespizio)")

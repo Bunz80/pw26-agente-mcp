@@ -5,16 +5,19 @@ Generata da `pw26.mcp_server.documenta` sugli schemi effettivi del server.
 | Tool | Tipo | Descrizione |
 |---|---|---|
 | `cerca_corse` | lettura | Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire da un orario (HH:MM). |
+| `biglietti_vendibili` | lettura | Biglietti vendibili sulla corsa con prezzo (IVA inclusa) e aliquota IVA. |
 | `disponibilita_corsa` | lettura | Posti occupati e liberi per sezione della nave (passeggeri, garage auto, garage commerciali...). |
 | `calcola_preventivo` | lettura | Calcola prezzi unitari, IVA e totale per i biglietti richiesti sul listino della corsa. Non scrive nulla. |
 | `cerca_cliente` | lettura | Cerca clienti (agenzie, aziende o privati) per nome/ragione sociale, partita IVA, email o codice fiscale. |
-| `dettaglio_prenotazione` | lettura | Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, totale, pagato e stato. |
-| `crea_prenotazione` | scrittura | SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capacità della nave. |
-| `annulla_prenotazione` | scrittura | SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il record resta, con data di annullamento). |
+| `dettaglio_prenotazione` | lettura | Restituisce una prenotazione dato il numero (es. P260000123) o, se in attesa di pagamento, l'id: stato, righe, totale, pagamento. |
+| `crea_prenotazione` | scrittura | Registra una nuova prenotazione in attesa di pagamento dopo aver verificato listino e capacità della nave. |
+| `annulla_prenotazione` | scrittura | Annulla una prenotazione non ancora emessa (storno contabile con penale calcolata dal sistema, nessun rimborso automatico). |
+| `genera_link_pagamento` | scrittura | Genera il link di pagamento da inviare al cliente; l'importo lo calcola il sistema. |
 
 ## `cerca_corse`
 
 Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire da un orario (HH:MM).
+        Senza arrivo: tutte le destinazioni.
 
 **Effetti sui dati:** Nessuno (sola lettura).
 
@@ -29,8 +32,16 @@ Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire 
       "type": "string"
     },
     "arrivo": {
-      "title": "Arrivo",
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Arrivo"
     },
     "data": {
       "title": "Data",
@@ -51,7 +62,6 @@ Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire 
   },
   "required": [
     "partenza",
-    "arrivo",
     "data"
   ],
   "title": "cerca_corseArguments"
@@ -81,6 +91,14 @@ Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire 
           "title": "Tratta",
           "type": "string"
         },
+        "partenza": {
+          "title": "Partenza",
+          "type": "string"
+        },
+        "arrivo": {
+          "title": "Arrivo",
+          "type": "string"
+        },
         "nave": {
           "title": "Nave",
           "type": "string"
@@ -93,14 +111,6 @@ Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire 
             {
               "type": "null"
             }
-          ],
-          "title": "Durata Minuti"
-        },
-        "stato": {
-          "description": "'regolare' oppure 'sospesa'/'chiusa'",
-          "title": "Stato",
-          "type": "string"
-        }
 …
 ```
 
@@ -120,6 +130,8 @@ Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire 
       "data": "2026-12-05",
       "ora": "09:40",
       "tratta": "Pozzuoli - Ischia",
+      "partenza": "Pozzuoli",
+      "arrivo": "Ischia",
       "nave": "CAPO MISENO",
       "durata_minuti": 60,
       "stato": "regolare"
@@ -129,15 +141,125 @@ Elenca le corse tra due porti in una data (AAAA-MM-GG), opzionalmente a partire 
       "data": "2026-12-05",
       "ora": "13:30",
       "tratta": "Pozzuoli - Ischia",
+      "partenza": "Pozzuoli",
+      "arrivo": "Ischia",
       "nave": "CAPO MISENO",
       "durata_minuti": 60,
       "stato": "regolare"
     },
     {
-      "id_corsa": 136409,
-      "data": "2026-12-05",
-      "ora": "16:30",
-      "tratta": "Pozzuoli - Ischia",
+…
+```
+
+## `biglietti_vendibili`
+
+Biglietti vendibili sulla corsa con prezzo (IVA inclusa) e aliquota IVA.
+
+**Effetti sui dati:** Nessuno (sola lettura).
+
+**Schema di ingresso**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id_corsa": {
+      "title": "Id Corsa",
+      "type": "integer"
+    },
+    "tariffa": {
+      "default": "ORD",
+      "title": "Tariffa",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id_corsa"
+  ],
+  "title": "biglietti_vendibiliArguments"
+}
+```
+
+**Schema di uscita**
+
+```json
+{
+  "$defs": {
+    "BigliettoVendibile": {
+      "properties": {
+        "codice": {
+          "title": "Codice",
+          "type": "string"
+        },
+        "descrizione": {
+          "title": "Descrizione",
+          "type": "string"
+        },
+        "prezzo": {
+          "description": "IVA inclusa",
+          "title": "Prezzo",
+          "type": "number"
+        },
+        "iva_percentuale": {
+          "title": "Iva Percentuale",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "codice",
+        "descrizione",
+        "prezzo",
+        "iva_percentuale"
+      ],
+      "title": "BigliettoVendibile",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "result": {
+      "items": {
+        "$ref": "#/$defs/BigliettoVendibile"
+      },
+      "title": "Result",
+      "type": "array"
+    }
+…
+```
+
+**Esempio di invocazione**
+
+```json
+{"id_corsa": 136041}
+```
+
+**Risposta (estratto)**
+
+```json
+{
+  "result": [
+    {
+      "codice": "AA",
+      "descrizione": "PASSAGGIO PONTE CON AUTO A SEGUITO FINO A 4 MT",
+      "prezzo": 54.5,
+      "iva_percentuale": 5
+    },
+    {
+      "codice": "AB",
+      "descrizione": "PASSAGGIO PONTE CON AUTO A SEGUITO FINO A 4,5 MT",
+      "prezzo": 65.5,
+      "iva_percentuale": 5
+    },
+    {
+      "codice": "AC",
+      "descrizione": "PASSAGGIO PONTE CON AUTO A SEGUITO OLTRE 4,5 MT",
+      "prezzo": 71.5,
+      "iva_percentuale": 5
+    },
+    {
+      "codice": "AD",
+      "descrizione": "ANIMALE DOMESTICO",
+      "prezzo": 6.5,
+      "iva_percentuale": 0
 …
 ```
 
@@ -263,7 +385,7 @@ Calcola prezzi unitari, IVA e totale per i biglietti richiesti sul listino della
     "RigaRichiesta": {
       "properties": {
         "codice_biglietto": {
-          "description": "Codice del biglietto, es. DCKA (adulto), DCKB (bambino), AA (auto fino a 4 m)",
+          "description": "Codice del biglietto, es. DCKA (adulto), DCKB (bambino 4-12). Per i veicoli usare AUTO, CAMPER o COMMERCIALE insieme a lunghezza_m: il codice esatto lo sceglie il sistema",
           "title": "Codice Biglietto",
           "type": "string"
         },
@@ -272,6 +394,21 @@ Calcola prezzi unitari, IVA e totale per i biglietti richiesti sul listino della
           "minimum": 1,
           "title": "Quantita",
           "type": "integer"
+        },
+        "lunghezza_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 20,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lunghezza del veicolo in metri (con AUTO, CAMPER, COMMERCIALE)",
+          "title": "Lunghezza M"
         }
       },
       "required": [
@@ -313,6 +450,37 @@ Calcola prezzi unitari, IVA e totale per i biglietti richiesti sul listino della
 ```json
 {
   "$defs": {
+    "RiepilogoIva": {
+      "properties": {
+        "aliquota": {
+          "title": "Aliquota",
+          "type": "integer"
+        },
+        "lordo": {
+          "description": "Somma degli importi IVA inclusa con questa aliquota",
+          "title": "Lordo",
+          "type": "number"
+        },
+        "imponibile": {
+          "description": "Scorporo: lordo / (1 + aliquota/100), arrotondato al centesimo",
+          "title": "Imponibile",
+          "type": "number"
+        },
+        "imposta": {
+          "description": "lordo - imponibile",
+          "title": "Imposta",
+          "type": "number"
+        }
+      },
+      "required": [
+        "aliquota",
+        "lordo",
+        "imponibile",
+        "imposta"
+      ],
+      "title": "RiepilogoIva",
+      "type": "object"
+    },
     "RigaPreventivo": {
       "properties": {
         "codice_biglietto": {
@@ -320,37 +488,6 @@ Calcola prezzi unitari, IVA e totale per i biglietti richiesti sul listino della
           "type": "string"
         },
         "descrizione": {
-          "title": "Descrizione",
-          "type": "string"
-        },
-        "quantita": {
-          "title": "Quantita",
-          "type": "integer"
-        },
-        "prezzo_unitario": {
-          "title": "Prezzo Unitario",
-          "type": "number"
-        },
-        "iva_percentuale": {
-          "title": "Iva Percentuale",
-          "type": "integer"
-        },
-        "importo": {
-          "title": "Importo",
-          "type": "number"
-        }
-      },
-      "required": [
-        "codice_biglietto",
-        "descrizione",
-        "quantita",
-        "prezzo_unitario",
-        "iva_percentuale",
-        "importo"
-      ],
-      "title": "RigaPreventivo",
-      "type": "object"
-    }
 …
 ```
 
@@ -384,8 +521,11 @@ Calcola prezzi unitari, IVA e totale per i biglietti richiesti sul listino della
       "importo": 54.5
     }
   ],
-  "totale": 78.5
-}
+  "totale": 78.5,
+  "riepilogo_iva": [
+    {
+      "aliquota": 5,
+…
 ```
 
 ## `cerca_cliente`
@@ -473,21 +613,21 @@ Cerca clienti (agenzie, aziende o privati) per nome/ragione sociale, partita IVA
       "id_cliente": 717,
       "nominativo": "Adinolfi-Morandini SPA",
       "partita_iva": "22181690714",
-      "citta": "Giustino",
+      "citta": "Cosenza",
       "email": "adinolfimorandinispa716@esempio.test"
     },
     {
       "id_cliente": 777,
       "nominativo": "Agostinelli-Tomasetti Group",
       "partita_iva": "32698340398",
-      "citta": "Borgo San Giacomo",
+      "citta": "Erchie",
       "email": "agostinellitomasetti776@esempio.test"
     },
     {
       "id_cliente": 159,
       "nominativo": "Ajello, Taccola e Giolitti e figli",
       "partita_iva": "97767190776",
-      "citta": "San Pietro Sovera",
+      "citta": "Pattano",
       "email": "ajellotaccolaegiolit158@esempio.test"
     },
     {
@@ -497,7 +637,7 @@ Cerca clienti (agenzie, aziende o privati) per nome/ragione sociale, partita IVA
 
 ## `dettaglio_prenotazione`
 
-Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, totale, pagato e stato.
+Restituisce una prenotazione dato il numero (es. P260000123) o, se in attesa di pagamento, l'id: stato, righe, totale, pagamento.
 
 **Effetti sui dati:** Nessuno (sola lettura).
 
@@ -542,6 +682,14 @@ Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, tota
           "title": "Tratta",
           "type": "string"
         },
+        "partenza": {
+          "title": "Partenza",
+          "type": "string"
+        },
+        "arrivo": {
+          "title": "Arrivo",
+          "type": "string"
+        },
         "nave": {
           "title": "Nave",
           "type": "string"
@@ -554,14 +702,6 @@ Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, tota
             {
               "type": "null"
             }
-          ],
-          "title": "Durata Minuti"
-        },
-        "stato": {
-          "description": "'regolare' oppure 'sospesa'/'chiusa'",
-          "title": "Stato",
-          "type": "string"
-        }
 …
 ```
 
@@ -575,6 +715,7 @@ Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, tota
 
 ```json
 {
+  "id_prenotazione": 1,
   "numero": "P260000001",
   "stato": "emessa",
   "creata_il": "2026-03-29 06:20:00",
@@ -585,6 +726,8 @@ Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, tota
       "data": "2026-04-16",
       "ora": "11:20",
       "tratta": "Procida - Pozzuoli",
+      "partenza": "Procida",
+      "arrivo": "Pozzuoli",
       "nave": "GOLFO PRIMO",
       "durata_minuti": 40,
       "stato": "regolare"
@@ -596,17 +739,14 @@ Restituisce una prenotazione dato il numero (es. P260000123): corse, righe, tota
       "descrizione": "PASSAGGIO PONTE CON AUTO A SEGUITO FINO A 4,5 MT",
       "quantita": 1,
       "prezzo_unitario": 65.5,
-      "iva_percentuale": 5,
-      "importo": 65.5
-    }
 …
 ```
 
 ## `crea_prenotazione`
 
-SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capacità della nave.
+Registra una nuova prenotazione in attesa di pagamento dopo aver verificato listino e capacità della nave.
 
-**Effetti sui dati:** Inserisce una riga in `prenotazioni` e una per biglietto in `prenotazioni_dettaglio`; riduce i posti liberi della corsa.
+**Effetti sui dati:** Inserisce una prenotazione in attesa di pagamento (`stato` = 1, senza numero) e una riga per biglietto in `prenotazioni_dettaglio` con versione di prezzo (`id_log`) e IVA della tratta (`id_iva`). Non occupa posti e non è confermata finché il cliente non paga: la conferma e il numero li assegna il sistema alla notifica del pagamento.
 
 **Schema di ingresso**
 
@@ -617,7 +757,7 @@ SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capaci
     "RigaRichiesta": {
       "properties": {
         "codice_biglietto": {
-          "description": "Codice del biglietto, es. DCKA (adulto), DCKB (bambino), AA (auto fino a 4 m)",
+          "description": "Codice del biglietto, es. DCKA (adulto), DCKB (bambino 4-12). Per i veicoli usare AUTO, CAMPER o COMMERCIALE insieme a lunghezza_m: il codice esatto lo sceglie il sistema",
           "title": "Codice Biglietto",
           "type": "string"
         },
@@ -626,6 +766,21 @@ SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capaci
           "minimum": 1,
           "title": "Quantita",
           "type": "integer"
+        },
+        "lunghezza_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 20,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lunghezza del veicolo in metri (con AUTO, CAMPER, COMMERCIALE)",
+          "title": "Lunghezza M"
         }
       },
       "required": [
@@ -690,6 +845,14 @@ SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capaci
           "title": "Tratta",
           "type": "string"
         },
+        "partenza": {
+          "title": "Partenza",
+          "type": "string"
+        },
+        "arrivo": {
+          "title": "Arrivo",
+          "type": "string"
+        },
         "nave": {
           "title": "Nave",
           "type": "string"
@@ -702,14 +865,6 @@ SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capaci
             {
               "type": "null"
             }
-          ],
-          "title": "Durata Minuti"
-        },
-        "stato": {
-          "description": "'regolare' oppure 'sospesa'/'chiusa'",
-          "title": "Stato",
-          "type": "string"
-        }
 …
 ```
 
@@ -723,9 +878,9 @@ _Tool di scrittura: nell'harness viene eseguito solo dopo conferma esplicita del
 
 ## `annulla_prenotazione`
 
-SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il record resta, con data di annullamento).
+Annulla una prenotazione non ancora emessa (storno contabile con penale calcolata dal sistema, nessun rimborso automatico).
 
-**Effetti sui dati:** Imposta `prenotazioni.deleted_at` (cancellazione logica); i posti tornano disponibili. Rifiutata se i biglietti sono già emessi.
+**Effetti sui dati:** Annullamento contabile (storno), in un'unica transazione: la prenotazione e le sue righe restano invariate; si inserisce una prenotazione di storno collegata (`id_prenotazione_master`) con le stesse righe a quantità negativa, causale di annullamento (`id_causale` = 2) e importi/IVA originari (stessi `id_log`, `prezzo`, `id_iva`); ogni riga originale riceve `id_dettaglio_slave`. Se era pagata, lo storno ha un pagamento negativo (stessa modalità) pari alla quota da restituire; `importo_rimborsato` resta 0 perché il rimborso è un'operazione separata. Il documento di storno contiene anche le righe di penale calcolate dal sistema (parametri della tratta, ore alla partenza), che riducono la somma da restituire. I posti tornano disponibili. Una prenotazione in attesa di pagamento viene invece ritirata e il suo link annullato. Rifiutata se già annullata o se i biglietti sono emessi.
 
 **Schema di ingresso**
 
@@ -768,6 +923,14 @@ SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il 
           "title": "Tratta",
           "type": "string"
         },
+        "partenza": {
+          "title": "Partenza",
+          "type": "string"
+        },
+        "arrivo": {
+          "title": "Arrivo",
+          "type": "string"
+        },
         "nave": {
           "title": "Nave",
           "type": "string"
@@ -780,21 +943,89 @@ SCRITTURA. Annulla una prenotazione non ancora emessa (cancellazione logica: il 
             {
               "type": "null"
             }
-          ],
-          "title": "Durata Minuti"
-        },
-        "stato": {
-          "description": "'regolare' oppure 'sospesa'/'chiusa'",
-          "title": "Stato",
-          "type": "string"
-        }
 …
 ```
 
 **Esempio di invocazione**
 
 ```json
-{"numero": "P260006001"}
+{"numero": "P260005993"}
+```
+
+_Tool di scrittura: nell'harness viene eseguito solo dopo conferma esplicita dell'utente (human-in-the-loop)._
+
+## `genera_link_pagamento`
+
+Genera il link di pagamento da inviare al cliente; l'importo lo calcola il sistema.
+
+**Effetti sui dati:** Inserisce in `prenotazioni_pagamenti` un pagamento online in attesa (`stato` = 1) con l'importo calcolato dal sistema e il codice del link (gateway simulato). Se un link valido esiste già restituisce quello. Non registra pagamenti: l'esito arriva dal gateway, esterno all'agente.
+
+**Schema di ingresso**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id_prenotazione": {
+      "title": "Id Prenotazione",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id_prenotazione"
+  ],
+  "title": "genera_link_pagamentoArguments"
+}
+```
+
+**Schema di uscita**
+
+```json
+{
+  "properties": {
+    "id_prenotazione": {
+      "title": "Id Prenotazione",
+      "type": "integer"
+    },
+    "importo": {
+      "description": "Determinato dal sistema: totale della prenotazione, IVA inclusa",
+      "title": "Importo",
+      "type": "number"
+    },
+    "link": {
+      "title": "Link",
+      "type": "string"
+    },
+    "scadenza": {
+      "title": "Scadenza",
+      "type": "string"
+    },
+    "stato_prenotazione": {
+      "title": "Stato Prenotazione",
+      "type": "string"
+    },
+    "nota": {
+      "title": "Nota",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id_prenotazione",
+    "importo",
+    "link",
+    "scadenza",
+    "stato_prenotazione",
+    "nota"
+  ],
+  "title": "LinkPagamento",
+  "type": "object"
+}
+```
+
+**Esempio di invocazione**
+
+```json
+{"id_prenotazione": 527}
 ```
 
 _Tool di scrittura: nell'harness viene eseguito solo dopo conferma esplicita dell'utente (human-in-the-loop)._

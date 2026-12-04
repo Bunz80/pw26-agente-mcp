@@ -1,4 +1,6 @@
--- Schema derivato dal nucleo di un gestionale di biglietteria (30 tabelle); tipi tradotti per SQLite.
+-- Schema derivato dal nucleo di un gestionale di biglietteria (32 tabelle); tipi tradotti per SQLite.
+-- biglietti_tratte_ive e tratte_parametri_annullamento sono state aggiunte nella revisione (IVA per biglietto e tratta,
+-- parametri delle penali di annullamento), limitate alle colonne usate dal prototipo.
 -- Nessun dato reale: le righe transazionali sono sintetiche (vedi genera.py).
 
 CREATE TABLE biglietti (
@@ -492,4 +494,23 @@ CREATE TABLE tratte_testi (
     updated_by INTEGER NOT NULL DEFAULT 0,  -- int(11)
     updated_at TEXT,  -- timestamp
     created_at TEXT  -- timestamp
+);
+
+CREATE TABLE biglietti_tratte_ive (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,  -- int(10) unsigned
+    id_biglietto INTEGER NOT NULL,  -- int(11)
+    id_tratta INTEGER NOT NULL,  -- int(11)
+    id_iva INTEGER NOT NULL,  -- int(11)
+    created_at TEXT,  -- timestamp
+    updated_at TEXT  -- timestamp
+);
+CREATE UNIQUE INDEX biglietti_tratte_ive_biglietto_tratta ON biglietti_tratte_ive (id_biglietto, id_tratta);
+
+CREATE TABLE tratte_parametri_annullamento (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,  -- int(10) unsigned
+    id_tratta INTEGER NOT NULL,  -- int(11)
+    a INTEGER NOT NULL,  -- ore minime alla partenza da cui vale la percentuale
+    percentuale REAL NOT NULL,  -- penale in percentuale sul prezzo della riga annullata
+    created_at TEXT,  -- timestamp
+    updated_at TEXT  -- timestamp
 );

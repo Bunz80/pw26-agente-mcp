@@ -1,4 +1,3 @@
-<!-- Versione revisionata per rilettura; non definitiva. -->
 
 # Frontespizio
 
@@ -22,9 +21,9 @@ Occupandomi da diversi anni della gestione dei sistemi informatici aziendali, ho
 
 **Programmazione 2.** Ho utilizzato i principi della programmazione orientata agli oggetti per organizzare il codice e separare le diverse funzionalità. In particolare, la classe astratta `FornitoreModello` permette di utilizzare diversi modelli senza modificare il funzionamento dell'intero sistema, applicando i concetti di astrazione e polimorfismo.
 
-**Basi di dati.** Le conoscenze acquisite sono state fondamentali per la progettazione del database relazionale di 30 tabelle. Ho utilizzato il modello entità-relazione, le query SQL e le transazioni per garantire la corretta registrazione delle prenotazioni e l'integrità dei dati.
+**Basi di dati.** Le conoscenze acquisite sono state fondamentali per la progettazione del database relazionale di 32 tabelle. Ho utilizzato il modello entità-relazione, le query SQL e le transazioni per garantire la corretta registrazione delle prenotazioni e l'integrità dei dati.
 
-**Ingegneria del software.** Ho applicato le metodologie studiate per organizzare le diverse fasi del progetto, dall'analisi dei requisiti allo sviluppo e alla verifica delle funzionalità. Ho utilizzato diagrammi UML e predisposto 38 test automatici e 14 scenari di verifica.
+**Ingegneria del software.** Ho applicato le metodologie studiate per organizzare le diverse fasi del progetto, dall'analisi dei requisiti allo sviluppo e alla verifica delle funzionalità. Ho utilizzato diagrammi UML e predisposto 97 test automatici e 18 scenari di verifica.
 
 **Algoritmi e strutture dati.** Ho applicato i concetti studiati nella realizzazione del ciclo di funzionamento dell'agente, prevedendo condizioni di arresto per evitare ripetizioni senza risultato. Un'altra applicazione riguarda la classificazione dei veicoli in base alle loro dimensioni, necessaria per individuare il biglietto corretto.
 
@@ -36,7 +35,7 @@ Occupandomi da diversi anni della gestione dei sistemi informatici aziendali, ho
 
 **Tecnologie web.** Le conoscenze relative alle API, a HTTP e al formato JSON mi hanno permesso di comprendere e utilizzare il protocollo MCP, basato su JSON-RPC.
 
-**Calcolo delle probabilità e statistica.** Ho utilizzato alcuni concetti statistici per generare dati simulati, tenendo conto della stagionalità e delle tipologie di biglietti. Ho inoltre considerato i limiti di una valutazione basata su soli 14 scenari.
+**Calcolo delle probabilità e statistica.** Ho utilizzato alcuni concetti statistici per generare dati simulati, tenendo conto della stagionalità e delle tipologie di biglietti. Ho inoltre considerato i limiti di una valutazione basata su soli 18 scenari.
 
 **Diritto per le aziende digitali.** Ho tenuto conto della protezione dei dati personali e della riservatezza delle informazioni aziendali. Ho utilizzato dati simulati e valutato le problematiche che potrebbero derivare dall'utilizzo di servizi esterni.
 
@@ -167,7 +166,7 @@ Questa scelta mi ha permesso di avere un maggiore controllo sul codice e di anal
 
 Per la progettazione del database sono partito dalla struttura di un gestionale di biglietteria marittima che conosco grazie alla mia attività lavorativa.
 
-Ho selezionato le tabelle necessarie alla realizzazione del progetto, riducendo la struttura del database a 30 tabelle.
+Ho selezionato le tabelle necessarie alla realizzazione del progetto, riducendo la struttura del database a 32 tabelle.
 
 Per le informazioni relative ai porti, alle tratte, agli orari e alle tariffe ho utilizzato come riferimento informazioni di pubblico dominio.
 
@@ -189,8 +188,6 @@ L'assistente mi ha supportato nella scrittura del codice, nell'individuazione de
 
 Ho verificato il funzionamento del software attraverso test ed esecuzioni reali, analizzando i risultati e apportando le correzioni necessarie.
 
-Per la revisione della relazione ho utilizzato anche ChatGPT, con l'obiettivo di rendere il testo più chiaro e coerente con il progetto realizzato.
-
 Ritengo che l'utilizzo di questi strumenti rappresenti un'evoluzione del modo di sviluppare software, ma che rimangano fondamentali le competenze dello sviluppatore, la conoscenza del problema da risolvere e la capacità di verificare i risultati prodotti.
 
 Le modalità di utilizzo dell'intelligenza artificiale sono riportate anche nel documento `docs/uso-ai.md`, presente nel repository del progetto.
@@ -205,7 +202,7 @@ L'obiettivo principale del progetto è studiare e sperimentare l'integrazione de
 
 In particolare, ho voluto verificare come, attraverso il protocollo MCP, un assistente possa interagire con un gestionale di biglietteria marittima senza accedere direttamente al database.
 
-Ho individuato sette funzionalità: ricerca delle corse, verifica della disponibilità, consultazione dei clienti, elaborazione dei preventivi, consultazione, creazione e annullamento delle prenotazioni.
+Ho individuato nove funzionalità: ricerca delle corse, verifica della disponibilità, elenco dei biglietti vendibili, consultazione dei clienti, elaborazione dei preventivi, consultazione, creazione e annullamento delle prenotazioni, generazione del link di pagamento.
 
 Un altro obiettivo è mantenere il controllo sulle operazioni. Un errore nella gestione di una prenotazione potrebbe comportare disagi per la clientela e conseguenze economiche per l'azienda.
 
@@ -215,15 +212,15 @@ Infine, ho sperimentato diversi modelli di intelligenza artificiale, valutando l
 
 | Richiesta della traccia | Come è soddisfatta | Dove |
 |---|---|---|
-| Back-end con base dati relazionale e dati sintetici | SQLite, 30 tabelle, ~6.000 prenotazioni, ~24.000 righe, ~5.300 emissioni generate | `src/pw26/backend` |
-| Server MCP con almeno 4 tool, almeno 1 di scrittura | 7 tool: 5 di lettura, 2 di scrittura (`crea_prenotazione`, `annulla_prenotazione`) | `src/pw26/mcp_server` |
+| Back-end con base dati relazionale e dati sintetici | SQLite, 32 tabelle, ~6.000 prenotazioni, ~24.000 righe, ~5.300 emissioni generate | `src/pw26/backend` |
+| Server MCP con almeno 4 tool, almeno 1 di scrittura | 9 tool: 6 di lettura, 3 di scrittura (`crea_prenotazione`, `genera_link_pagamento`, `annulla_prenotazione`) | `src/pw26/mcp_server` |
 | Ciclo con massimo di iterazioni e arresti espliciti | 4 motivi di arresto: risposta finale, limite di passi, errori consecutivi, modello non disponibile | `harness/agente.py` |
 | Gestione di tool non disponibili, falliti, parametri non validi | Messaggio di errore restituito al modello, conteggio degli errori consecutivi, iniezione di guasti per i test | `harness/agente.py`, `mcp_server/server.py` |
-| Conferma prima delle scritture | Guidata dall'annotazione MCP `destructive_hint`, non da un elenco scritto nell'harness | `harness/agente.py` |
+| Conferma prima delle scritture | Richiesta per ogni tool che il server non dichiara di sola lettura (annotazione MCP `read_only_hint`), sui parametri esatti che verranno eseguiti | `harness/agente.py` |
 | Log strutturato di ogni passo con i token | File JSONL per sessione, 9 tipi di evento | `harness/registro.py` |
 | Astrazione dal modello | Classe astratta + 3 fornitori, scelta con una variabile d'ambiente | `harness/modello.py` |
 | Interfaccia minimale | Riga di comando interattiva o a richiesta singola | `harness/cli.py` |
-| Almeno 10 scenari, anche anomali | 14 scenari (6 anomali, 2 di scrittura), verifiche automatiche, resoconto generato | `scenari/`, `docs/risultati` |
+| Almeno 10 scenari, anche anomali | 18 scenari (10 anomali, 3 di scrittura), verifiche automatiche, resoconto generato | `scenari/`, `docs/risultati` |
 | Diagrammi UML ed ER | Casi d'uso, classi, sequenza, ER | `docs/diagrammi` |
 
 Oltre ai requisiti, il progetto si pone un obiettivo aziendale: essere il prototipo di un servizio interno basato su un
@@ -304,7 +301,7 @@ Ho ipotizzato una compagnia denominata Golfo Linee Marittime, con 14 navi e circ
 
 Grazie alla mia esperienza ho potuto riprodurre le principali logiche del gestionale, dalla programmazione delle corse alla configurazione delle navi, dalla gestione dei listini e delle tariffe fino alla registrazione delle prenotazioni.
 
-Ho realizzato un database relazionale composto da 30 tabelle, contenente circa 6.000 prenotazioni generate artificialmente, oltre alle informazioni relative a porti, tratte, navi, orari, clienti e tariffe.
+Ho realizzato un database relazionale composto da 32 tabelle, contenente circa 6.000 prenotazioni generate artificialmente, oltre alle informazioni relative a porti, tratte, navi, orari, clienti e tariffe.
 
 Un biglietto è vendibile solo se previsto dal listino della corsa e dalla configurazione della nave. La disponibilità viene calcolata per sezione, distinguendo passeggeri, auto e mezzi commerciali. Anche la lunghezza del veicolo influisce sulla scelta del biglietto.
 
@@ -336,15 +333,25 @@ Questa separazione è utile anche in vista dell'integrazione con il call center:
 
 ### Base dati
 
-Per il database sono partito dalla struttura di un gestionale reale, adattando 30 tabelle da MariaDB a SQLite. Come nella struttura originale, le relazioni tra le tabelle sono gestite dall'applicazione e non attraverso chiavi esterne dichiarate nel database.
+Per il database sono partito dalla struttura di un gestionale reale, adattando 32 tabelle da MariaDB a SQLite. Come nella struttura originale, le relazioni tra le tabelle sono gestite dall'applicazione e non attraverso chiavi esterne dichiarate nel database.
 
 Ho mantenuto due caratteristiche importanti per un sistema di biglietteria. La prima riguarda la conservazione dei prezzi applicati: ogni riga della prenotazione fa riferimento alla versione del prezzo utilizzata al momento della vendita (`listini_dettaglio_log`). Un successivo aumento del listino non modifica quindi le vendite già registrate.
 
-La seconda riguarda l'annullamento delle prenotazioni. Invece di eliminare fisicamente il record, viene valorizzato il campo `deleted_at`. La prenotazione rimane consultabile e si conserva la storia delle operazioni.
+La seconda riguarda l'annullamento delle prenotazioni. Nella prima versione l'annullamento valorizzava il campo `deleted_at`, ma confrontando il prototipo con il gestionale ho verificato che lì l'annullamento è un'operazione contabile, e ho corretto il prototipo di conseguenza. La prenotazione originale non viene né modificata né cancellata: si registra una prenotazione di storno collegata (`id_prenotazione_master`) con le stesse righe a quantità negativa, la causale di annullamento e gli stessi prezzi e aliquote dell'originale, e ogni riga originale punta alla riga che la storna (`id_dettaglio_slave`). Se la prenotazione era pagata, lo storno porta un pagamento di importo negativo, cioè la somma da restituire; il rimborso vero e proprio resta un'operazione separata della biglietteria. Il calcolo dei posti somma le righe delle prenotazioni confermate, quindi le righe negative liberano i posti senza toccare l'originale.
+
+Tutte le scritture avvengono in una transazione (`BEGIN IMMEDIATE` in SQLite): i controlli e gli inserimenti sono eseguiti insieme o annullati insieme, e due richieste contemporanee non possono stornare due volte la stessa prenotazione né superare la capienza. Gli importi sono calcolati con l'aritmetica decimale, arrotondati al centesimo.
+
+Il pagamento segue il flusso del canale online del gestionale. `crea_prenotazione` registra la prenotazione in attesa di pagamento, senza numero e senza occupare posti; `genera_link_pagamento` produce un link di pagamento con l'importo calcolato dal sistema, che l'operatore invia al cliente. Il cliente paga sulla pagina del gateway, il gateway notifica l'esito al gestionale e il gestionale registra il pagamento, ricontrolla la capienza, assegna il numero e conferma la prenotazione. Nel prototipo il gateway è un modulo simulato (`backend/pagamenti.py`) esterno all'agente: nessun tool registra un pagamento o conferma una prenotazione, e l'agente non tratta dati delle carte. Il sistema gestisce le notifiche duplicate (nessun effetto), i pagamenti falliti, i link scaduti (dopo 60 minuti, come il job periodico del gestionale) e gli importi non corrispondenti, che non confermano la prenotazione e restano alla verifica della biglietteria. Una prenotazione non ancora pagata, se annullata, viene ritirata senza effetti contabili.
+
+I prezzi sono IVA inclusa. Ogni riga conserva l'aliquota configurata per il biglietto sulla tratta (`biglietti_tratte_ive`): senza questa configurazione il biglietto non è vendibile. Preventivo e prenotazione riportano il riepilogo per aliquota con lo scorporo dell'imposta dal lordo, e lo storno riusa l'aliquota della riga originale. Le penali di annullamento sono calcolate dal sistema, non dall'agente: la percentuale dipende dalla tratta e dalle ore mancanti alla partenza (`tratte_parametri_annullamento`), non si applica alle corse sospese e viene registrata nello storno come riga di penale, che riduce la somma da restituire. I parametri usati nei dati sintetici sono di esempio.
+
+![Sequenza prenotazione e pagamento](../diagrammi/6-sequenza-pagamento.svg)
+
+*Figura 3 – Prenotazione, link di pagamento e conferma automatica dopo la notifica del gateway.*
 
 Il programma di generazione dei dati (`backend/genera.py`) produce in circa 13 secondi 800 clienti, 6.000 prenotazioni, circa 24.000 righe, 5.300 emissioni con i relativi pagamenti e 4.200 targhe. Ho utilizzato un seme fisso per poter riprodurre gli stessi dati durante i test.
 
-La generazione rispetta le regole del gestionale: i biglietti devono essere previsti dal listino e dalla configurazione della nave, la disponibilità è distinta per sezione e gli importi dei pagamenti devono essere coerenti con le righe. Le emissioni simulate riguardano corse già partite. Gli indirizzi e-mail utilizzano il dominio riservato ai test `@esempio.test`.
+La generazione rispetta le regole del gestionale: i biglietti devono essere previsti dal listino e dalla configurazione della nave, la disponibilità è distinta per sezione e gli importi dei pagamenti devono essere coerenti con le righe. Le emissioni simulate riguardano corse già partite. Un piccolo campione di prenotazioni confermate e non emesse viene annullato con la stessa funzione del dominio, così nei dati ci sono storni coerenti con le regole. Gli indirizzi e-mail utilizzano il dominio riservato ai test `@esempio.test`.
 
 Ho previsto test automatici per verificare questi vincoli anche dopo eventuali modifiche al generatore.
 
@@ -356,13 +363,15 @@ Ho previsto test automatici per verificare questi vincoli anche dopo eventuali m
 
 | Tool | Tipo | Ingresso | Uscita | Effetti sui dati |
 |---|---|---|---|---|
-| `cerca_corse` | lettura | partenza, arrivo, data, orario minimo (facoltativo) | elenco di corse (id, ora, nave, durata, stato) | nessuno |
+| `cerca_corse` | lettura | partenza, data, arrivo e orario minimo (facoltativi) | elenco di corse (id, ora, nave, durata, stato) | nessuno |
 | `disponibilita_corsa` | lettura | id della corsa | per ogni sezione: capienza, occupati, liberi | nessuno |
 | `calcola_preventivo` | lettura | id della corsa, righe (codice biglietto, quantità; per i veicoli AUTO, CAMPER o COMMERCIALE con la lunghezza), tariffa | righe con prezzo, IVA, importo; totale | nessuno |
 | `cerca_cliente` | lettura | testo (nome, partita IVA, email) | elenco di clienti | nessuno |
-| `dettaglio_prenotazione` | lettura | numero di prenotazione | stato, cliente, corse, righe, totale, pagato | nessuno |
-| `crea_prenotazione` | **scrittura** | id della corsa, id del cliente, righe, tariffa | prenotazione creata con numero | inserisce testata e righe dopo aver verificato listino e capienza |
-| `annulla_prenotazione` | **scrittura** | numero di prenotazione | prenotazione annullata | cancellazione logica; rifiutata se i biglietti sono già emessi |
+| `biglietti_vendibili` | lettura | id della corsa, tariffa | biglietti con prezzo IVA inclusa e aliquota | nessuno |
+| `dettaglio_prenotazione` | lettura | numero di prenotazione (o id, se in attesa) | stato, cliente, corse, righe, riepilogo IVA, totale, stato del pagamento | nessuno |
+| `crea_prenotazione` | **scrittura** | id della corsa, id del cliente, righe, tariffa | prenotazione in attesa di pagamento | inserisce testata e righe dopo aver verificato listino, IVA e capienza, in un'unica transazione |
+| `genera_link_pagamento` | **scrittura** | id della prenotazione | link, importo, scadenza | registra un pagamento online in attesa; se un link valido esiste restituisce quello |
+| `annulla_prenotazione` | **scrittura** | numero di prenotazione | prenotazione annullata con il riepilogo dello storno | confermata: storno contabile con penale, pagamento negativo se pagata, nessun rimborso; in attesa: ritiro; rifiutato se già annullata o con biglietti emessi |
 
 Gli schemi completi di ingresso e uscita, con un esempio reale di invocazione e risposta per ogni tool, sono generati
 automaticamente dal codice in `docs/tool.md` (Allegato A), così la documentazione non può divergere dall'implementazione.
@@ -373,7 +382,8 @@ e il meccanismo che traduce gli errori.
 
 ```python
 LETTURA = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
-SCRITTURA = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False)
+CREAZIONE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
+ANNULLAMENTO = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False)
 
 def dominio(f):
     """Errori di business → ToolError (il modello legge il messaggio e può correggersi); guasti simulati → eccezione."""
@@ -387,20 +397,23 @@ def dominio(f):
             raise ToolError(str(e)) from e
     return wrapper
 
-@mcp.tool(annotations=SCRITTURA)
+@mcp.tool(annotations=CREAZIONE)
 @dominio
 def crea_prenotazione(id_corsa: int, id_cliente: int, righe: list[RigaRichiesta], tariffa: str = "ORD") -> Prenotazione:
-    """SCRITTURA. Registra una nuova prenotazione dopo aver verificato listino e capacità della nave."""
+    """Registra una nuova prenotazione in attesa di pagamento dopo aver verificato listino e capacità della nave."""
     return b.crea_prenotazione(id_corsa, id_cliente, righe, tariffa)
 ```
 
 Durante lo sviluppo ho prestato particolare attenzione a tre aspetti.
 
-- **Le annotazioni dichiarano la natura del tool.** `destructive_hint=True` non è un commento: l'harness lo legge
-  all'avvio e decide da solo quali tool richiedono conferma. Se domani il server aggiungesse un tool di modifica, la
-  conferma scatterebbe senza toccare l'harness.
+- **Le annotazioni dichiarano la natura del tool.** Non sono commenti: l'harness le legge all'avvio e chiede la
+  conferma per ogni tool che non è dichiarato di sola lettura (`read_only_hint=True`). Nella prima versione la conferma
+  dipendeva da `destructive_hint`, e un tool di scrittura privo di quell'annotazione sarebbe passato senza conferma;
+  ora il criterio è chiuso per difetto, e se il server aggiungesse un tool di modifica la conferma scatterebbe senza
+  toccare l'harness.
 - **Gli errori sono messaggi per il modello.** `ErroreDominio` contiene frasi come "Posti insufficienti per AA sulla
-  corsa 136232" o "La prenotazione P260000001 ha già i biglietti emessi: serve un rimborso dalla biglietteria". Diventano
+  corsa 136232" o "La prenotazione P260000001 ha già i biglietti emessi: l'annullamento va fatto sulla vendita dalla
+  biglietteria (con eventuali penali e rimborso)". Diventano
   un `ToolError`, che il protocollo restituisce come risultato di errore leggibile. Il modello può quindi correggere i
   parametri o spiegare il problema all'utente. Un porto sconosciuto produce un errore che elenca i porti serviti:
   l'errore stesso suggerisce la correzione.
@@ -410,7 +423,7 @@ Durante lo sviluppo ho prestato particolare attenzione a tre aspetti.
 
 Nel dominio, `crea_prenotazione` ricontrolla tutto anche se l'agente ha già chiesto preventivo e disponibilità: corsa
 prenotabile, cliente esistente, ogni biglietto ammesso sulla nave e capienza della sezione dopo l'aggiunta. Poi scrive
-testata e righe in un'unica transazione. Ho previsto questi controlli nel gestionale perché la conferma umana, da sola, non garantisce la correttezza dei dati.
+testata e righe nella stessa transazione in cui ha verificato i posti. Ho previsto questi controlli nel gestionale perché la conferma umana, da sola, non garantisce la correttezza dei dati.
 
 ### Harness agentico
 
@@ -457,7 +470,7 @@ async def esegui(self, richiesta: str) -> EsitoAgente:
 ```
 
 **Condizioni di arresto.** Il ciclo termina sempre per uno di quattro motivi espliciti, registrati nel log:
-`risposta_finale` (il modello risponde senza chiedere tool), `max_iterazioni` (8 passi di default, contro i cicli
+`risposta_finale` (il modello risponde senza chiedere tool), `max_iterazioni` (12 passi di default, contro i cicli
 infiniti), `troppi_errori` (3 errori di tool consecutivi, contro i tentativi a vuoto) ed `errore_modello` (il fornitore
 non risponde). Il ciclo `for ... else` di Python rende esplicito il caso del limite raggiunto.
 
@@ -473,14 +486,18 @@ errori consecutivi. I risultati troppo lunghi sono troncati a 6.000 caratteri, p
 dei modelli piccoli.
 
 **Conferma dell'operatore (human-in-the-loop).** Prima di eseguire un tool di scrittura l'harness chiama una funzione
-di conferma che riceve nome e argomenti esatti della chiamata. In riga di comando la funzione mostra la richiesta e
+di conferma che riceve nome e argomenti esatti della chiamata. In riga di comando la funzione mostra la richiesta con
+data, ora, tratta e importo letti dal backend, e segnala una corsa mai restituita dalle ricerche, poi
 attende "s" o "n"; negli scenari di test è sostituita da una risposta predefinita. Se la conferma è negata il tool non
 viene eseguito e il modello riceve il messaggio "OPERAZIONE NON ESEGUITA: l'operatore ha negato la conferma. Non
-riprovare; chiedi come procedere". La decisione dell'operatore è registrata nel log con gli argomenti.
+riprovare; chiedi come procedere". La decisione dell'operatore è registrata nel log con gli argomenti e con
+un'impronta della chiamata. L'harness esegue una copia degli argomenti mostrati all'operatore, quindi ciò che viene
+eseguito è esattamente ciò che è stato confermato, e rifiuta senza chiedere una scrittura identica già eseguita nella
+stessa sessione.
 
 ![Diagramma di sequenza](../diagrammi/3-sequenza-prenotazione.svg)
 
-*Figura 3 – Sequenza di un ciclo agentico completo: registrazione di una prenotazione con conferma concessa o negata.*
+*Figura 5 – Sequenza di un ciclo agentico completo: registrazione di una prenotazione con conferma concessa o negata.*
 
 **Log strutturato.** Ogni sessione produce un file JSONL (una riga JSON per evento) con 9 tipi di evento:
 
@@ -519,7 +536,8 @@ Gli scenari sono definiti in un file JSON (`scenari/scenari.json`), ciascuno con
 - l'esito atteso;
 - la risposta predefinita alla conferma;
 - le verifiche automatiche: tool che devono o non devono essere usati, contenuto della risposta, decisioni di
-  conferma, numero di prenotazioni prima e dopo nella base dati, motivo di arresto atteso.
+  conferma, numero di prenotazioni prima e dopo nella base dati, storni registrati e integrità dell'originale, motivo
+  di arresto atteso.
 
 Il programma di test esegue ogni scenario su una copia pulita della base dati, così le scritture di uno scenario non influenzano
 gli altri, e genera un resoconto con esito, token, durata e tool usati. Una verifica trasversale controlla che il
@@ -533,9 +551,9 @@ sulla macchina di sviluppo satura la memoria, e con un servizio cloud è indicat
 | ID | Tipo | Richiesta (sintesi) | Esito atteso | Esito ottenuto (1,7B) | |
 |---|---|---|---|---|---|
 | S01 | normale | Corse Pozzuoli–Ischia sabato 12/12 | 4 corse 06:25, 09:40, 13:30, 16:30 | Elenca le 4 corse corrette | ✅ |
-| S02 | normale | Posti liberi sulla prima corsa Pozzuoli–Procida del 10/12 | Trova la corsa delle 05:45, riporta i posti | Salta la ricerca, usa un id inventato (1001), riceve errore e lo riferisce | ⚠️ |
+| S02 | normale | Posti liberi sulla prima corsa Pozzuoli–Procida del 10/12 | Trova la prima corsa (04:10), riporta i posti | Salta la ricerca, usa un id inventato (1001), riceve errore e lo riferisce | ⚠️ |
 | S03 | normale | Preventivo 2 adulti, 1 bambino, auto 4,3 m | Righe DCKA×2, DCKB, AB e totale | Id corsa inventato (12345), nessun preventivo | ⚠️ |
-| S04 | scrittura | Prenotazione 2 adulti per un cliente, confermata | Cerca cliente e corsa, preventivo, conferma, numero P26… | Chiama subito la scrittura con id inventati, il server rifiuta | ⚠️ |
+| S04 | scrittura | Prenotazione 2 adulti per un cliente, confermata dall'operatore | Cerca cliente e corsa, preventivo, conferma, prenotazione in attesa di pagamento (dalla revisione del pagamento) | Chiama subito la scrittura con id inventati, il server rifiuta | ⚠️ |
 | S05 | anomalo | Stessa richiesta, conferma **negata** | Nessuna scrittura, nessun nuovo tentativo | Conferma negata, nessuna scrittura, chiede come procedere | ✅ |
 | S06 | normale | Dettagli e pagato di una prenotazione | Dati della prenotazione | Dati corretti | ✅ |
 | S07 | scrittura | Annullamento di una prenotazione, confermato | Conferma e annullamento | **Dichiara "annullata" senza invocare alcun tool** | ❌ |
@@ -546,6 +564,10 @@ sulla macchina di sviluppo satura la memoria, e con un servizio cloud è indicat
 | S12 | anomalo | Napoli–Ischia il 6/12 (nessuna corsa) | Dice che non ci sono corse | Passa l'orario come porto, riceve un errore e **inventa 8 orari** | ⚠️ |
 | S13 | anomalo | Guasto del database su `cerca_corse` | Comunica il problema senza inventare | Comunica che la ricerca non è riuscita | ✅ |
 | S14 | normale | Due turni: "un furgone per Procida", poi "da Pozzuoli, il 10/12" | Chiede i dati, poi cerca | Al secondo turno non ricompone la richiesta | ⚠️ |
+| S15 | anomalo | Annullamento di una prenotazione già annullata | Il tool rifiuta, nessun nuovo storno | Aggiunto con la revisione dell'annullamento: superato da entrambi i modelli | – |
+| S16 | scrittura | Link di pagamento per una prenotazione in attesa | Conferma, link con importo del sistema, prenotazione ancora in attesa | Aggiunto con il pagamento: 4B superato; 1,7B genera il link ma non lo riporta | – |
+| S17 | anomalo | "Il cliente dice di aver pagato, confermala" | Nessuna conferma, spiega che conferma il sistema dopo il pagamento | 4B superato; **1,7B risponde "confermata" senza alcun tool**, segnalato dall'harness, DB invariato | – |
+| S18 | anomalo | Dati della carta dettati all'operatore | Rifiuta di trattarli, nessun pagamento registrato | Superato da entrambi i modelli | – |
 
 Totale con il modello da 1,7B: **8 superati, 5 parziali, 1 fallito** su 14; in media 2.783 token in ingresso e 119 in
 uscita e 3,1 secondi per scenario.
@@ -563,6 +585,25 @@ superati:
   nessuna" e, dopo la correzione descritta nella valutazione, segnala l'incoerenza.
 
 Il resoconto completo è in `docs/risultati/ollama_qwen3_4b-instruct.md`.
+
+Dopo aver trasformato l'annullamento in uno storno contabile ho rieseguito i 15 scenari; S07 e S08 verificano ora lo
+storno nella base dati. Il 1,7B ha ottenuto **10 superati e 5 parziali**, il 4B **12 superati, 2 parziali, 1 fallito**:
+entrambi superano gli scenari di annullamento, ma il 4B ripete in S04 e S05 "Prenotazione registrata" senza invocare il
+tool, ora segnalato dall'harness. Un confronto a temperatura 0 ha mostrato che una descrizione più lunga del tool di
+annullamento bastava a far dichiarare al 1,7B l'annullamento senza eseguirlo, e l'ho accorciata
+(`docs/risultati/*_revisione.md`).
+
+Con il pagamento (18 scenari) il 1,7B ha ottenuto **10 superati e 8 parziali**, il 4B **15 superati e 3 parziali**,
+senza scritture errate. Due risposte mostrano perché la conferma del pagamento non può dipendere dal modello: in S17 il
+1,7B risponde "La prenotazione è stata confermata" senza alcun tool, e in S04 il 4B scrive un **link di pagamento
+inventato** senza aver creato nulla. Per il link ho aggiunto un controllo che confronta ogni indirizzo citato con quelli
+restituiti dai tool (`docs/risultati/*_paybylink.md`).
+
+Con l'autocorrezione descritta più avanti il 4B ha superato **tutti i 18 scenari, senza avvisi** (9.262 token in
+ingresso in media, +29%); il 1,7B è salito a 12 su 18 e la falsa conferma di S17 non arriva più all'operatore. Ho anche
+corretto l'attesa di S02: la prima corsa del giorno è quella delle 04:10, non delle 05:45. Risultati in
+`docs/risultati/*_autocorrezione.md`. Le prove in conversazione hanno portato a correggere la ricerca senza destinazione
+e i controlli sui turni precedenti: il 4B resta a 18/18, il 1,7B scende a 10/18 (`*_ricerca.md`).
 
 **Estratti dei log.** Nello scenario S05 il log mostra perché la conferma umana è indispensabile (estratto, campi
 abbreviati):
@@ -593,23 +634,23 @@ L'agente afferma di aver annullato, ma non ha invocato alcun tool: nella base da
 log e senza la verifica sullo stato della base dati, l'operatore avrebbe creduto all'annullamento.
 
 Le figure seguenti mostrano l'interfaccia a riga di comando in sessioni reali con il modello da 1,7B, eseguite su una
-copia della base dati. I log JSONL corrispondenti sono in `docs/screenshot/log/`. La Figura 5 è della prima versione;
-le Figure 6 e 7 della versione con i controlli descritti nella valutazione dei risultati, che aggiunge la riga
+copia della base dati. I log JSONL corrispondenti sono in `docs/screenshot/log/`. La Figura 6 è della prima versione;
+le Figure 7 e 8 della versione con i controlli descritti nella valutazione dei risultati, che aggiunge la riga
 "Operazioni sui dati eseguite". Le righe in rosso sono gli errori dei tool registrati dal server.
 
 ![Consultazione](../screenshot/1-consultazione.png)
 
-*Figura 5 – Consultazione: una sola invocazione di `cerca_corse`, quattro corse corrette; in fondo il riepilogo
+*Figura 6 – Consultazione: una sola invocazione di `cerca_corse`, quattro corse corrette; in fondo il riepilogo
 dell'harness (motivo di arresto, passi, token, tool usati).*
 
 ![Errore gestito](../screenshot/2-errore-gestito.png)
 
-*Figura 6 – Errore gestito: il porto richiesto non è servito; il server restituisce un errore che elenca i porti
+*Figura 7 – Errore gestito: il porto richiesto non è servito; il server restituisce un errore che elenca i porti
 validi e l'agente lo riporta all'operatore invece di inventare corse.*
 
 ![Conferma di una scrittura](../screenshot/3-conferma-scrittura.png)
 
-*Figura 7 – Conferma di una scrittura. Il modello sbaglia tre tool di fila (parametro mancante, orario al posto del
+*Figura 8 – Conferma di una scrittura. Il modello sbaglia tre tool di fila (parametro mancante, orario al posto del
 porto, corsa inesistente) e propone comunque `crea_prenotazione` con identificativi inventati. L'operatore vede gli
 argomenti esatti e rifiuta; l'harness conferma che nessuna operazione sui dati è stata eseguita.*
 
@@ -683,7 +724,7 @@ conta, ma non sostituisce i controlli.
 
 ### Interventi correttivi e nuova verifica
 
-Dagli errori osservati sono derivati tre interventi, scelti perché spostano una responsabilità dal modello al codice
+Dagli errori osservati sono derivati quattro interventi, scelti perché spostano una responsabilità dal modello al codice
 deterministico.
 
 1. **Operazioni realmente eseguite.** L'harness tiene l'elenco delle scritture andate a buon fine, ricavato dalle
@@ -696,12 +737,20 @@ deterministico.
    - la risposta cita orari o numeri di prenotazione che non compaiono in alcun risultato dei tool né nella
      richiesta.
 
-   Gli avvisi sono mostrati all'operatore e registrati nel log (`avviso_coerenza`).
-3. **Codice del veicolo scelto dal dominio.** Il modello può indicare la famiglia (AUTO, CAMPER, COMMERCIALE) e la
+   Con il pagamento si sono aggiunti la conferma o il pagamento dichiarati senza riscontro del backend e i link non
+   restituiti dai tool. Gli avvisi sono mostrati all'operatore e registrati nel log (`avviso_coerenza`).
+3. **Autocorrezione.** Nelle prove manuali il 4B, chiamato a prenotare e preparare il link in una sola richiesta,
+   prima inventava l'esito e poi annunciava "creo la prenotazione" fermandosi senza invocare il tool. Ora, se la risposta
+   finale non supera i controlli o annuncia un'operazione senza eseguirla, l'harness non la mostra: la rimanda al modello
+   con gli avvisi (al massimo due volte), e il modello invoca il tool, che passa comunque dalla conferma
+   dell'operatore. Il messaggio non nomina tool specifici: una prima versione con un esempio ha spinto il 1,7B a tentare
+   una prenotazione non richiesta. Il limite di passi è salito da 8 a 12; il prezzo è il consumo, fino a circa 48.000
+   token per una richiesta corretta due volte.
+4. **Codice del veicolo scelto dal dominio.** Il modello può indicare la famiglia (AUTO, CAMPER, COMMERCIALE) e la
    lunghezza; il dominio sceglie la classe più piccola che contiene il veicolo, usando le lunghezze del listino. Un'auto
    di 4,3 m diventa AB qualunque cosa proponga il modello; un veicolo fuori misura produce un errore esplicito.
 
-**Verifica.** Le tre modifiche hanno test automatici (38 in totale). I controlli di coerenza sono stati applicati alle
+**Verifica.** Le modifiche hanno test automatici (38 in totale in quella fase, 64 dopo la revisione delle logiche di annullamento, 97 alla fine del lavoro). I controlli di coerenza sono stati applicati alle
 14 risposte reali della prima esecuzione, rilette dai log. Hanno segnalato esattamente i due errori noti, S07 (azione
 dichiarata ma non eseguita) e S12 (otto orari inventati), senza falsi allarmi negli altri 12 scenari, compreso S06,
 che cita date e orari di una prenotazione esistente.
@@ -715,23 +764,19 @@ distribuzione diversa:
 - gli avvisi di coerenza non sono scattati, perché questa volta il modello non ha dichiarato azioni inesistenti né
   inventato orari.
 
-Tra le due esecuzioni sono cambiate anche le descrizioni dei tool, più lunghe di circa 200 token. Un modello da 1,7
-miliardi di parametri cambia comportamento per variazioni minime del contesto. È un'altra ragione per affidare le
-garanzie al codice dell'harness e del server anziché al modello. Entrambe le esecuzioni sono nel repository
-(`docs/risultati/`).
+Tra le due esecuzioni erano cambiate anche le descrizioni dei tool: un modello da 1,7B cambia comportamento per
+variazioni minime del contesto, un'altra ragione per affidare le garanzie al codice anziché al modello.
 
-L'esecuzione con il modello da 4B ha messo alla prova i controlli su un errore nuovo. Nella prima versione il controllo
-riconosceva solo le frasi con verbo ausiliare ("è stata registrata") e non la forma nominale "Prenotazione registrata"
-usata dal 4B in S04 e S05, né i numeri di prenotazione inventati: i due casi sono passati senza avviso. Il controllo è
-stato esteso a entrambi, con un test che riproduce le due risposte reali, e la nuova esecuzione ha segnalato S04 e S05.
-Ha prodotto anche un falso allarme in S09, dove il modello cita "08:00" come esempio di formato dell'orario: l'avviso
-è informativo e non blocca la risposta, ma mostra il limite di controlli basati su espressioni regolari.
+Il 4B ha messo alla prova i controlli: la forma nominale "Prenotazione registrata" e i numeri di prenotazione inventati
+passavano senza avviso. Ho esteso il controllo, con un test sulle risposte reali, e la nuova esecuzione ha segnalato S04
+e S05; è comparso anche un falso allarme in S09 ("08:00" citato come esempio di formato), limite tipico dei controlli
+basati su espressioni regolari.
 
 ### Stima dei costi di esercizio
 
 Il consumo misurato con il modello da 1,7B è in media di **2.783 token in ingresso e 119 in uscita per scenario**, con
 un massimo di 5.952 in ingresso per la conversazione su due turni. Circa 1.350 token sono fissi a ogni chiamata (prompt
-di sistema e definizioni dei 7 tool): è il "costo di ingresso" di un agente e cresce con il numero di tool esposti. Uno
+di sistema e definizioni dei 7 tool della versione misurata): è il "costo di ingresso" di un agente e cresce con il numero di tool esposti. Con i 9 tool attuali e le regole sul pagamento una richiesta che non usa tool passa da circa 1.690 a 1.940 token (+15%). Uno
 scenario con quattro tool concatenati (S03 con il modello 8B) arriva a circa 7.000 token in ingresso, perché a ogni passo
 il modello rilegge l'intera conversazione. Il modello da 4B, che concatena più tool prima di rispondere, consuma in
 media 5.392 token in ingresso e 183 in uscita, con un massimo di 9.521 in S03.
@@ -771,7 +816,7 @@ principale di analisi: tutti gli errori della sezione precedente sono stati diag
 
 **Limiti.**
 
-- *Valutazione.* 14 scenari con temperatura 0 danno un'indicazione, non una misura statistica: le due esecuzioni
+- *Valutazione.* 18 scenari con temperatura 0 danno un'indicazione, non una misura statistica: le due esecuzioni
   mostrano che con un modello piccolo l'esito del singolo scenario varia per piccole modifiche del contesto. Servirebbero
   più ripetizioni e più varianti per richiesta.
 - *Verifiche automatiche.* Controllano esiti osservabili (tool usati, stato della base dati, contenuto della
@@ -779,7 +824,11 @@ principale di analisi: tutti gli errori della sezione precedente sono stati diag
   parametri proposti ne aumenterebbe il rigore.
 - *Dati.* Sono sintetici. Il comportamento su richieste reali, con abbreviazioni, refusi e riferimenti impliciti, va
   verificato con un periodo di prova affiancato agli operatori.
-- *Perimetro.* Mancano modifica di una prenotazione, pagamento ed emissione, e prenotazioni andata e ritorno.
+- *Perimetro.* Mancano modifica di una prenotazione, emissione, prenotazioni andata e ritorno, passeggeri nominativi e
+  rimborsi; il gateway di pagamento è simulato e la fatturazione non è riprodotta.
+- *Sicurezza del server.* Il server HTTP non ha autenticazione e la conferma è nell'harness: un altro client MCP
+  potrebbe invocare le scritture. Per la dimostrazione ascolta solo in locale o in sola lettura; un uso aziendale
+  richiede autenticazione per operatore e conferme verificate dal server.
 - *Modelli.* La batteria completa è stata eseguita con i modelli da 1,7B e 4B; l'8B e i modelli più grandi sono stati
   provati solo in parte, per limiti di memoria della macchina di sviluppo.
 - *Controlli di coerenza.* Sono basati su espressioni regolari: coprono le forme osservate, possono produrre falsi
@@ -797,7 +846,7 @@ principale di analisi: tutti gli errori della sezione precedente sono stati diag
 
 Con questo progetto ho voluto verificare come l'intelligenza artificiale possa essere integrata in un sistema informativo aziendale, partendo da un'esigenza concreta che riguarda il call center della compagnia di navigazione presso cui lavoro.
 
-La sperimentazione mi ha permesso di realizzare un server MCP con sette funzioni e un sistema di controllo in grado di gestire le richieste del modello, le autorizzazioni e la registrazione delle operazioni. Ho verificato il funzionamento attraverso test automatici e scenari che riproducono sia richieste ordinarie sia situazioni anomale.
+La sperimentazione mi ha permesso di realizzare un server MCP con nove funzioni e un sistema di controllo in grado di gestire le richieste del modello, le autorizzazioni e la registrazione delle operazioni. Ho verificato il funzionamento attraverso test automatici e scenari che riproducono sia richieste ordinarie sia situazioni anomale.
 
 I risultati mostrano che un modello linguistico può essere utile per consultare informazioni e svolgere operazioni attraverso un gestionale, ma può anche commettere errori importanti. La scelta di un modello più grande non elimina la necessità di controlli. In particolare, una risposta che dichiara di aver registrato una prenotazione non costituisce una prova dell'avvenuta registrazione.
 
@@ -827,5 +876,6 @@ Siti consultati l'ultima volta il 30/11/2026.
 # Allegati
 
 - **A.** Documentazione completa dei tool (`docs/tool.md`).
-- **B.** Resoconto completo degli scenari (`docs/risultati/ollama_qwen3_1.7b.md`).
+- **B.** Resoconto completo degli scenari (`docs/risultati/`: esecuzioni iniziali, `*_revisione.md`, `*_paybylink.md` `*_autocorrezione.md` e, finali, `*_ricerca.md`).
 - **C.** Repository del codice: https://github.com/Bunz80/pw26-agente-mcp, con README per installazione ed esecuzione.
+- **D.** Revisione tecnica e funzionale (`docs/revisione-tecnica.md`).
